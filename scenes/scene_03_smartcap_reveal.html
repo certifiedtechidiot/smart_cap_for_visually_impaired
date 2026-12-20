@@ -28,10 +28,10 @@
       position: relative;
       width: 100%;
       height: 100%;
-      padding: 96px 180px 150px 180px;
+      padding: 84px 190px 230px 150px;
       display: grid;
-      grid-template-columns: 0.92fr 1.08fr;
-      gap: 72px;
+      grid-template-columns: 0.86fr 1.14fr;
+      gap: 64px;
       align-items: center;
     }
     .title {
@@ -50,51 +50,34 @@
       text-transform: uppercase;
       color: #646B78;
     }
-    .arch-card {
+    .photo-frame {
+      position: relative;
+      width: 100%;
+      max-width: 780px;
+      aspect-ratio: 4 / 3;
       background: #FFFFFF;
       border-radius: 26px;
-      padding: 52px 54px;
-      box-shadow: 0 28px 64px rgba(17, 21, 28, 0.08);
-      border: 1px solid rgba(17, 21, 28, 0.07);
-    }
-    .node {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 22px 26px;
-      border-radius: 16px;
-      background: #F6F7FA;
+      padding: 14px;
+      box-shadow: 0 28px 64px rgba(17, 21, 28, 0.10);
       border: 1px solid rgba(17, 21, 28, 0.08);
+      justify-self: end;
     }
-    .node + .arrow {
-      margin: 12px auto;
+    .photo-viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #0F141A;
     }
-    .node-name {
-      font-size: 30px;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      color: #11151C;
-    }
-    .node-sub {
-      font-family: 'IBM Plex Mono', 'Segoe UI', monospace;
-      font-size: 18px;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: #646B78;
-    }
-    .node-active {
-      background: #11151C;
-      border-color: #11151C;
-    }
-    .node-active .node-name { color: #FFFFFF; }
-    .node-active .node-sub { color: #FF7A38; }
-    .arrow {
-      width: 3px;
-      height: 28px;
-      background: #FF5500;
-      border-radius: 3px;
-      transform-origin: top center;
+    .photo-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 46%;
+      will-change: opacity, transform;
     }
   </style>
   <script>
@@ -104,36 +87,23 @@
     function prog(t, t0, dur) { return clamp((t - t0) / dur, 0, 1); }
 
     window.__setTime = function(t) {
-      const pText = easeOutCubic(prog(t, 0.0, 0.45));
-      const pCard = easeOutCubic(prog(t, 0.08, 0.45));
-      const pN1 = easeOutExpo(prog(t, 0.20, 0.45));
-      const pA1 = easeOutExpo(prog(t, 0.42, 0.30));
-      const pN2 = easeOutExpo(prog(t, 0.55, 0.45));
-      const pA2 = easeOutExpo(prog(t, 0.78, 0.30));
-      const pN3 = easeOutExpo(prog(t, 0.90, 0.45));
+      const pText = easeOutCubic(prog(t, 0.0, 0.42));
+      const pCard = easeOutExpo(prog(t, 0.06, 0.50));
+      const pSwap = easeOutCubic(prog(t, 1.58, 0.34));
 
       const left = document.getElementById('leftBlock');
       left.style.opacity = pText;
       left.style.transform = `translateY(${(1 - pText) * 26}px)`;
 
-      const card = document.getElementById('archCard');
-      card.style.opacity = pCard;
-      card.style.transform = `translateY(${(1 - pCard) * 28}px)`;
+      const frame = document.getElementById('photoFrame');
+      frame.style.opacity = pCard;
+      frame.style.transform = `translateY(${(1 - pCard) * 28}px) scale(${0.97 + 0.03 * pCard})`;
 
-      [
-        ['n1', pN1],
-        ['n2', pN2],
-        ['n3', pN3],
-      ].forEach(([id, p]) => {
-        const el = document.getElementById(id);
-        el.style.opacity = p;
-        el.style.transform = `translateX(${(1 - p) * 24}px)`;
-      });
-      [['a1', pA1], ['a2', pA2]].forEach(([id, p]) => {
-        const el = document.getElementById(id);
-        el.style.opacity = p;
-        el.style.transform = `scaleY(${p})`;
-      });
+      const front = document.getElementById('imgFront');
+      const side = document.getElementById('imgSide');
+      front.style.transform = `scale(${1.05 - 0.05 * easeOutCubic(prog(t, 0.0, 1.7))})`;
+      side.style.opacity = pSwap;
+      side.style.transform = `scale(${1.06 - 0.05 * easeOutCubic(prog(t, 1.58, 1.8))})`;
     };
   </script>
 </head>
@@ -144,21 +114,10 @@
       <div class="title">Smart<span class="accent">Cap</span>.</div>
       <div class="spec-line">Pi 4 · Webcam · Touch Button</div>
     </div>
-    <!-- Drop clean SmartCap hardware photo in assets/images/ when ready -->
-    <div class="arch-card" id="archCard">
-      <div class="node" id="n1">
-        <span class="node-name">USB Webcam + Button</span>
-        <span class="node-sub">BCM 27 Trigger</span>
-      </div>
-      <div class="arrow" id="a1"></div>
-      <div class="node node-active" id="n2">
-        <span class="node-name">Raspberry Pi 4</span>
-        <span class="node-sub">Python · Vision AI</span>
-      </div>
-      <div class="arrow" id="a2"></div>
-      <div class="node" id="n3">
-        <span class="node-name">Spoken Guidance</span>
-        <span class="node-sub">Bluetooth + Web Audio</span>
+    <div class="photo-frame" id="photoFrame">
+      <div class="photo-viewport">
+        <img class="photo-img" id="imgFront" src="../assets/images/cap_front.jpg" alt="SmartCap front hardware view" />
+        <img class="photo-img" id="imgSide" src="../assets/images/cap_side.jpg" alt="SmartCap side profile" style="opacity:0;" />
       </div>
     </div>
   </div>

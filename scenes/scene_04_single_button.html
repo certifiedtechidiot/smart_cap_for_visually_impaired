@@ -1,0 +1,168 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=IBM+Plex+Mono:wght@600&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background-color: #F3F4F7;
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      color: #11151C;
+    }
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(17, 21, 28, 0.065) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(17, 21, 28, 0.065) 1px, transparent 1px),
+        linear-gradient(to right, rgba(17, 21, 28, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(17, 21, 28, 0.025) 1px, transparent 1px);
+      background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+    }
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 84px 190px 230px 150px;
+      display: grid;
+      grid-template-columns: 0.88fr 1.12fr;
+      gap: 64px;
+      align-items: center;
+    }
+    .title {
+      font-weight: 800;
+      font-size: 102px;
+      line-height: 0.96;
+      letter-spacing: -0.055em;
+    }
+    .accent { color: #FF5500; }
+    .rows {
+      margin-top: 38px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 28px;
+      border-radius: 16px;
+      background: #FFFFFF;
+      border: 1px solid rgba(17, 21, 28, 0.08);
+      box-shadow: 0 12px 28px rgba(17, 21, 28, 0.05);
+      transition: none;
+    }
+    .ctrl-row.active {
+      background: #11151C;
+      border-color: #11151C;
+    }
+    .ctrl-key {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+    .ctrl-row.active .ctrl-key { color: #FFFFFF; }
+    .ctrl-val {
+      font-family: 'IBM Plex Mono', 'Segoe UI', monospace;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: #646B78;
+    }
+    .ctrl-row.active .ctrl-val { color: #FF7A38; }
+    .photo-frame {
+      position: relative;
+      width: 100%;
+      max-width: 780px;
+      aspect-ratio: 4 / 3;
+      background: #FFFFFF;
+      border-radius: 26px;
+      padding: 14px;
+      box-shadow: 0 28px 64px rgba(17, 21, 28, 0.10);
+      border: 1px solid rgba(17, 21, 28, 0.08);
+      justify-self: end;
+    }
+    .photo-viewport {
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .photo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+    }
+  </style>
+  <script>
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function easeOutCubic(x) { x = clamp(x, 0, 1); return 1 - Math.pow(1 - x, 3); }
+    function easeOutExpo(x) { x = clamp(x, 0, 1); return x === 1 ? 1 : 1 - Math.pow(2, -10 * x); }
+    function prog(t, t0, dur) { return clamp((t - t0) / dur, 0, 1); }
+
+    window.__setTime = function(t) {
+      const pL = easeOutCubic(prog(t, 0.0, 0.40));
+      const pR1 = easeOutExpo(prog(t, 0.25, 0.40));
+      const pR2 = easeOutExpo(prog(t, 0.50, 0.40));
+      const pCard = easeOutExpo(prog(t, 0.06, 0.48));
+
+      document.getElementById('titleBlock').style.opacity = pL;
+      document.getElementById('titleBlock').style.transform = `translateY(${(1 - pL) * 22}px)`;
+
+      const r1 = document.getElementById('row1');
+      const r2 = document.getElementById('row2');
+      r1.style.opacity = pR1;
+      r1.style.transform = `translateY(${(1 - pR1) * 18}px)`;
+      r2.style.opacity = pR2;
+      r2.style.transform = `translateY(${(1 - pR2) * 18}px)`;
+
+      if (t >= 1.90) {
+        r1.classList.add('active');
+        r2.classList.remove('active');
+      } else {
+        r1.classList.remove('active');
+        r2.classList.remove('active');
+      }
+
+      const frame = document.getElementById('photoFrame');
+      frame.style.opacity = pCard;
+      frame.style.transform = `translateY(${(1 - pCard) * 26}px)`;
+
+      const z = 1.0 + 0.08 * easeOutCubic(prog(t, 0.0, 4.4));
+      document.getElementById('capPhoto').style.transform = `scale(${z})`;
+    };
+  </script>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div class="stage">
+    <div>
+      <div id="titleBlock">
+        <div class="title">Single<br/><span class="accent">Button</span> UI</div>
+      </div>
+      <div class="rows">
+        <div class="ctrl-row" id="row1">
+          <span class="ctrl-key">Quick Tap</span>
+          <span class="ctrl-val">Switch / Capture</span>
+        </div>
+        <div class="ctrl-row" id="row2">
+          <span class="ctrl-key">Hold 2s</span>
+          <span class="ctrl-val">Enter / Exit Mode</span>
+        </div>
+      </div>
+    </div>
+    <div class="photo-frame" id="photoFrame">
+      <div class="photo-viewport">
+        <img class="photo-img" id="capPhoto" src="../assets/images/cap_side.jpg" alt="SmartCap single button wiring" />
+      </div>
+    </div>
+  </div>
+</body>
+</html>

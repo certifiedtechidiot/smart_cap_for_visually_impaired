@@ -1,0 +1,190 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=IBM+Plex+Mono:wght@600&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background-color: #F3F4F7;
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      color: #11151C;
+    }
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(17, 21, 28, 0.065) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(17, 21, 28, 0.065) 1px, transparent 1px),
+        linear-gradient(to right, rgba(17, 21, 28, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(17, 21, 28, 0.025) 1px, transparent 1px);
+      background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+    }
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 84px 190px 230px 150px;
+      display: grid;
+      grid-template-columns: 0.78fr 1.22fr;
+      gap: 64px;
+      align-items: center;
+    }
+    .title {
+      font-weight: 800;
+      font-size: 96px;
+      line-height: 0.96;
+      letter-spacing: -0.055em;
+    }
+    .accent { color: #FF5500; }
+    .state-switch {
+      margin-top: 38px;
+      display: inline-flex;
+      gap: 12px;
+      background: #E6E8EE;
+      padding: 8px;
+      border-radius: 16px;
+    }
+    .state-tab {
+      padding: 16px 28px;
+      border-radius: 11px;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #646B78;
+    }
+    .state-tab.on {
+      background: #11151C;
+      color: #FFFFFF;
+      box-shadow: 0 8px 20px rgba(17, 21, 28, 0.16);
+    }
+    .state-tab.on.unsnap {
+      background: #FF5500;
+      color: #FFFFFF;
+    }
+    .hint-mono {
+      margin-top: 22px;
+      font-family: 'IBM Plex Mono', 'Segoe UI', monospace;
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #646B78;
+    }
+    .photo-frame {
+      position: relative;
+      width: 100%;
+      max-width: 820px;
+      aspect-ratio: 16 / 9;
+      background: #FFFFFF;
+      border-radius: 26px;
+      padding: 14px;
+      box-shadow: 0 28px 64px rgba(17, 21, 28, 0.11);
+      border: 1px solid rgba(17, 21, 28, 0.08);
+      justify-self: end;
+      will-change: transform;
+    }
+    .photo-viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #0F141A;
+    }
+    .photo-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+    }
+  </style>
+  <script>
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function easeOutCubic(x) { x = clamp(x, 0, 1); return 1 - Math.pow(1 - x, 3); }
+    function easeOutExpo(x) { x = clamp(x, 0, 1); return x === 1 ? 1 : 1 - Math.pow(2, -10 * x); }
+    function prog(t, t0, dur) { return clamp((t - t0) / dur, 0, 1); }
+
+    // Synchronized back-and-forth snap/unsnap toggle beats:
+    // 0.00 - 0.90 : Attached (initial)
+    // 0.90 - 2.40 : Detached  (sfx_unsnap @ 0.90)
+    // 2.40 - 4.30 : Attached  (sfx_snap   @ 2.40)
+    // 4.30 - 7.58 : Detached  (sfx_unsnap @ 4.30 — matches "de-attach it whenever...")
+    // 7.58 - 9.55 : Attached  (sfx_snap   @ 7.58 — matches "attach it back whenever...")
+    const TRANSITIONS = [
+      { t: 0.90, detached: true },
+      { t: 2.40, detached: false },
+      { t: 4.30, detached: true },
+      { t: 7.58, detached: false }
+    ];
+
+    window.__setTime = function(t) {
+      const pL = easeOutCubic(prog(t, 0.0, 0.36));
+      const pC = easeOutExpo(prog(t, 0.04, 0.42));
+
+      const left = document.getElementById('leftBlock');
+      left.style.opacity = pL;
+      left.style.transform = `translateY(${(1 - pL) * 22}px)`;
+
+      let isDetached = false;
+      let lastSwitchAge = 999;
+      for (let i = 0; i < TRANSITIONS.length; i++) {
+        if (t >= TRANSITIONS[i].t) {
+          isDetached = TRANSITIONS[i].detached;
+          lastSwitchAge = t - TRANSITIONS[i].t;
+        }
+      }
+
+      document.getElementById('tabAttached').classList.toggle('on', !isDetached);
+      document.getElementById('tabDetached').classList.toggle('on', isDetached);
+      document.getElementById('tabDetached').classList.toggle('unsnap', isDetached);
+      document.getElementById('hintMono').textContent = isDetached
+        ? 'Pi 4 + Camera Detaches Cleanly'
+        : 'Locked to Red Quick-Mount Bracket';
+
+      const imgAtt = document.getElementById('imgAttached');
+      const imgDet = document.getElementById('imgDetached');
+      imgAtt.style.opacity = isDetached ? 0 : 1;
+      imgDet.style.opacity = isDetached ? 1 : 0;
+
+      // Tactile mechanical snap impulse on frame at each state flip
+      let impulseX = 0;
+      let impulseScale = 1.0;
+      if (lastSwitchAge < 0.22) {
+        const k = 1 - easeOutExpo(lastSwitchAge / 0.22);
+        impulseX = isDetached ? (18 * k) : (-16 * k);
+        impulseScale = isDetached ? (1.0 - 0.025 * k) : (1.0 + 0.022 * k);
+      }
+
+      const frame = document.getElementById('photoFrame');
+      frame.style.opacity = pC;
+      frame.style.transform = `translateY(${(1 - pC) * 24}px) translateX(${impulseX.toFixed(2)}px) scale(${(0.97 + 0.03 * pC) * impulseScale})`;
+    };
+  </script>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div class="stage">
+    <div id="leftBlock">
+      <div class="title">Modular<br/><span class="accent">Snap-On</span></div>
+      <div class="state-switch">
+        <div class="state-tab on" id="tabAttached">Attached</div>
+        <div class="state-tab" id="tabDetached">Detached</div>
+      </div>
+      <div class="hint-mono" id="hintMono">Locked to Red Quick-Mount Bracket</div>
+    </div>
+    <div class="photo-frame" id="photoFrame">
+      <div class="photo-viewport">
+        <img class="photo-img" id="imgAttached" src="../assets/images/cap_attached.jpg" alt="SmartCap Pi module snapped attached" />
+        <img class="photo-img" id="imgDetached" src="../assets/images/cap_detached.jpg" alt="SmartCap Pi module detached from cap" style="opacity:0;" />
+      </div>
+    </div>
+  </div>
+</body>
+</html>

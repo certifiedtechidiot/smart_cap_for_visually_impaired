@@ -1,0 +1,191 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=IBM+Plex+Mono:wght@600&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background-color: #F3F4F7;
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      color: #11151C;
+    }
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(17, 21, 28, 0.065) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(17, 21, 28, 0.065) 1px, transparent 1px),
+        linear-gradient(to right, rgba(17, 21, 28, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(17, 21, 28, 0.025) 1px, transparent 1px);
+      background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+    }
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 84px 190px 230px 150px;
+      display: grid;
+      grid-template-columns: 0.72fr 1.28fr;
+      gap: 64px;
+      align-items: center;
+    }
+    .title {
+      font-weight: 800;
+      font-size: 112px;
+      line-height: 0.96;
+      letter-spacing: -0.055em;
+    }
+    .accent { color: #FF5500; }
+    .sub-line {
+      margin-top: 24px;
+      font-family: 'IBM Plex Mono', 'Segoe UI', monospace;
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #646B78;
+    }
+    .modes-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    .mode-card {
+      background: #FFFFFF;
+      border-radius: 22px;
+      padding: 36px 34px;
+      min-height: 226px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid rgba(17, 21, 28, 0.08);
+      box-shadow: 0 20px 44px rgba(17, 21, 28, 0.06);
+      will-change: opacity, transform;
+    }
+    .mode-num {
+      font-family: 'IBM Plex Mono', 'Segoe UI', monospace;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #FF5500;
+    }
+    .mode-name {
+      margin-top: 18px;
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.08;
+      color: #11151C;
+    }
+    .mode-desc {
+      margin-top: 14px;
+      font-size: 21px;
+      font-weight: 600;
+      color: #646B78;
+      letter-spacing: -0.01em;
+    }
+    .mode-card.is-focus {
+      background: #11151C;
+      border-color: #11151C;
+      box-shadow: 0 28px 60px rgba(17, 21, 28, 0.18);
+    }
+    .mode-card.is-focus .mode-num { color: #FF7A38; }
+    .mode-card.is-focus .mode-name { color: #FFFFFF; }
+    .mode-card.is-focus .mode-desc { color: #B4BCC8; }
+  </style>
+  <script>
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function easeOutCubic(x) { x = clamp(x, 0, 1); return 1 - Math.pow(1 - x, 3); }
+    function easeOutExpo(x) { x = clamp(x, 0, 1); return x === 1 ? 1 : 1 - Math.pow(2, -10 * x); }
+    function prog(t, t0, dur) { return clamp((t - t0) / dur, 0, 1); }
+
+    window.__setTime = function(t) {
+      const pL = easeOutCubic(prog(t, 0.0, 0.38));
+      const left = document.getElementById('leftBlock');
+      left.style.opacity = pL;
+      left.style.transform = `translateY(${(1 - pL) * 24}px)`;
+
+      // Stagger entry inside 0.0s .. 4.24s matching spoken list:
+      // 01 Scene Describer (0.05), 02 Object Detector (0.95), 03 Text Reader (1.95), 04 Live Scenario Teller (3.00)
+      const timings = [0.05, 0.95, 1.95, 3.00];
+      // Focus windows:
+      // 0..4.24: sequentially spotlight each card as named
+      // 4.24..7.72: focus card 1 (Scene Describer)
+      // 7.72..13.21: focus card 2 (Object Detector)
+      // 13.21+: focus card 3 (Text Reader)
+      let activeIdx = -1;
+      if (t < 4.24) {
+        if (t >= 3.00) activeIdx = 3;
+        else if (t >= 1.95) activeIdx = 2;
+        else if (t >= 0.95) activeIdx = 1;
+        else activeIdx = 0;
+      } else if (t < 7.70) {
+        activeIdx = 0;
+      } else if (t < 13.60) {
+        activeIdx = 1;
+      } else {
+        activeIdx = 2;
+      }
+
+      for (let i = 0; i < 4; i++) {
+        const el = document.getElementById('m' + (i + 1));
+        const pIn = easeOutExpo(prog(t, timings[i], 0.42));
+        const isFocus = (i === activeIdx);
+        el.classList.toggle('is-focus', isFocus);
+
+        let dim = 1.0;
+        if (t >= 4.24) {
+          dim = isFocus ? 1.0 : 0.44;
+        }
+        el.style.opacity = pIn * dim;
+        const focusScale = (t >= 4.24 && isFocus) ? 1.03 : 1.0;
+        el.style.transform = `translateY(${(1 - pIn) * 24}px) scale(${focusScale})`;
+      }
+    };
+  </script>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div class="stage">
+    <div id="leftBlock">
+      <div class="title"><span class="accent">4</span><br/>Modes</div>
+      <div class="sub-line">Voice-Guided Switching</div>
+    </div>
+    <div class="modes-grid">
+      <div class="mode-card" id="m1">
+        <div class="mode-num">01</div>
+        <div>
+          <div class="mode-name">Scene Describer</div>
+          <div class="mode-desc">Rooms · People · Layout</div>
+        </div>
+      </div>
+      <div class="mode-card" id="m2">
+        <div class="mode-num">02</div>
+        <div>
+          <div class="mode-name">Object Detector</div>
+          <div class="mode-desc">Items · Colors · Position</div>
+        </div>
+      </div>
+      <div class="mode-card" id="m3">
+        <div class="mode-num">03</div>
+        <div>
+          <div class="mode-name">Text Reader</div>
+          <div class="mode-desc">Books · Labels · Signs</div>
+        </div>
+      </div>
+      <div class="mode-card" id="m4">
+        <div class="mode-num">04</div>
+        <div>
+          <div class="mode-name">Live Scenario</div>
+          <div class="mode-desc">Hands-Free Walking</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

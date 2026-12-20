@@ -128,7 +128,7 @@ def render_video_segment(idx, seg, cfg, cache_dir, ring_png, alpha_png):
         bg_in = float(seg.get("bg_in", 0.0))
         pip_d = cfg["pip"]["diameter_px"]
         border_px = cfg["pip"]["border_px"]
-        hc = cfg["pip"]["head_crop_1080p"]
+        hc = seg.get("head_crop_1080p", cfg["pip"]["head_crop_1080p"])
         rx = W - cfg["pip"]["margin_right_px"] - (pip_d + border_px * 2)
         ry = H - cfg["pip"]["margin_bottom_px"] - (pip_d + border_px * 2)
 
@@ -234,10 +234,12 @@ def build_speech_track(q_segs, cfg, cache_dir):
         if s["source"] == "none":
             runs.append({"type": "silence", "samples": s["exact_samples"], "id": s["id"]})
             continue
+        seg_gain = float(s.get("gain_db", 0.0))
         if (
             runs
             and runs[-1]["type"] == "speech"
             and runs[-1]["source"] == s["source"]
+            and abs(seg_gain - runs[-1]["gain_db"]) < 0.05
             and abs(s["in"] - runs[-1]["out"]) < 0.025
         ):
             runs[-1]["out"] = s["out"]
@@ -247,6 +249,7 @@ def build_speech_track(q_segs, cfg, cache_dir):
             runs.append({
                 "type": "speech",
                 "source": s["source"],
+                "gain_db": seg_gain,
                 "in": s["in"],
                 "out": s["out"],
                 "samples": s["exact_samples"],
@@ -266,9 +269,10 @@ def build_speech_track(q_segs, cfg, cache_dir):
             dur = r["samples"] / sr
             src_path = resolve_path(cfg["sources"][r["source"]])
             fade_out_st = max(0.0, dur - fade_s)
+            gain_filter = f"volume={r['gain_db']:.2f}dB," if abs(r.get("gain_db", 0.0)) > 0.05 else ""
             af = (
                 f"aresample={sr}:async=1,"
-                f"highpass=f=85,afftdn=nf=-22,"
+                f"highpass=f=85,afftdn=nf=-22,{gain_filter}"
                 f"afade=t=in:st=0:d={fade_s:.4f},"
                 f"afade=t=out:st={fade_out_st:.6f}:d={fade_s:.4f},"
                 f"apad=whole_len={r['samples']},atrim=0:{dur:.6f}"
@@ -320,16 +324,21 @@ def mix_final_audio(norm_speech, q_segs, total_frames, cfg, cache_dir):
     music_path = resolve_path(music_raw) if music_raw else None
     has_music = bool(music_path and os.path.exists(music_path))
 
-    sfx_inputs = []
-    sfx_delays = []
+    sfx_items = []
     for s in q_segs:
         sfx_key = s.get("sfx")
         if sfx_key and sfx_key in cfg["sources"]:
             sfx_p = resolve_path(cfg["sources"][sfx_key])
             if os.path.exists(sfx_p):
                 delay_ms = int(round(s["timeline_start_sec"] * 1000))
-                sfx_inputs.append(sfx_p)
-                sfx_delays.append(delay_ms)
+                sfx_items.append((sfx_p, delay_ms, float(s.get("sfx_gain_db", sfx_db))))
+        for ex in s.get("extra_sfx", []):
+            ex_key = ex.get("sfx")
+            if ex_key and ex_key in cfg["sources"]:
+                sfx_p = resolve_path(cfg["sources"][ex_key])
+                if os.path.exists(sfx_p):
+                    delay_ms = max(0, int(round((s["timeline_start_sec"] + float(ex.get("offset_sec", 0.0))) * 1000)))
+                    sfx_items.append((sfx_p, delay_ms, float(ex.get("gain_db", sfx_db))))
 
     master_wav = os.path.join(cache_dir, "master_mix.wav")
     cmd = ["ffmpeg", "-y", "-i", norm_speech]
@@ -342,7 +351,7 @@ def mix_final_audio(norm_speech, q_segs, total_frames, cfg, cache_dir):
         music_idx = None
 
     sfx_start_idx = idx_cursor
-    for p in sfx_inputs:
+    for p, _, _ in sfx_items:
         cmd.extend(["-i", p])
 
     fc_parts = []
@@ -362,10 +371,10 @@ def mix_final_audio(norm_speech, q_segs, total_frames, cfg, cache_dir):
         n_base = 1
 
     sfx_labels = []
-    for k, d_ms in enumerate(sfx_delays):
+    for k, (_, d_ms, fx_db) in enumerate(sfx_items):
         in_idx = sfx_start_idx + k
         lbl = f"[fx{k}]"
-        fc_parts.append(f"[{in_idx}:a]aresample={sr},volume={sfx_db}dB,adelay={d_ms}|{d_ms}[fx{k}_d]")
+        fc_parts.append(f"[{in_idx}:a]aresample={sr},volume={fx_db:.2f}dB,adelay={d_ms}|{d_ms}[fx{k}_d]")
         fc_parts.append(f"[fx{k}_d]apad=whole_dur={total_dur:.6f},atrim=0:{total_dur:.6f},asetpts=PTS-STARTPTS{lbl}")
         sfx_labels.append(lbl)
 
@@ -448,7 +457,7 @@ def main():
         dl_copy = os.path.join(dl_dir, f"{cfg['project']}.mp4")
         shutil.copy2(final_mp4, dl_copy)
         if srt_path:
-            shutil.copy2(srt_path, os.path.join(dl_dir, "Envision_Opening_Subtitles.srt"))
+            shutil.copy2(srt_path, os.path.join(dl_dir, f"{cfg['project']}.srt"))
 
     with open(os.path.join(BASE_DIR, "timeline_resolved.json"), "w", encoding="utf-8") as f:
         json.dump({"total_frames": total_frames, "total_dur": total_dur, "segments": q_segs, "config": cfg}, f, indent=2)

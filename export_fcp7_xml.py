@@ -112,6 +112,12 @@ def main():
             sfx_p = cfg["sources"][s["sfx"]]
             add_clipitem(a2_sfx, clip_idx, s["sfx"], fid(sfx_p), sfx_p, 120, fps, st_f, min(en_f, st_f + 60), 0, min(n_f, 60), is_audio=True)
             clip_idx += 1
+        for ex in s.get("extra_sfx", []):
+            if ex.get("sfx") and ex["sfx"] in cfg["sources"]:
+                sfx_p = cfg["sources"][ex["sfx"]]
+                ex_f = st_f + int(round(float(ex.get("offset_sec", 0.0)) * fps))
+                add_clipitem(a2_sfx, clip_idx, ex["sfx"], fid(sfx_p), sfx_p, 120, fps, ex_f, min(total_frames, ex_f + 60), 0, 60, is_audio=True)
+                clip_idx += 1
 
     music_p = cfg["sources"].get("music")
     if music_p and os.path.exists(music_p):
@@ -120,7 +126,7 @@ def main():
     raw_xml = ET.tostring(xmeml, encoding="utf-8")
     pretty = minidom.parseString(raw_xml).toprettyxml(indent="  ")
     pretty = pretty.replace('<?xml version="1.0" ?>', '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>')
-    xml_out = os.path.join(BASE_DIR, "Envision_Opening_Edit.xml")
+    xml_out = os.path.join(BASE_DIR, f"{cfg['project']}_Edit.xml")
     with open(xml_out, "w", encoding="utf-8") as f:
         f.write(pretty)
     print(f"Wrote FCP7 XML: {xml_out}")

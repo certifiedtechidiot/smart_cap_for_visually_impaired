@@ -1,16 +1,23 @@
 {
-  "project": "Envision_Opening_Pitch_1080p60",
+  "project": "Envision_Full_Pitch_1080p60",
   "resolution": [1920, 1080],
   "fps": 60,
   "sample_rate": 48000,
-  "max_duration_sec": 35.0,
+  "max_duration_sec": 89.5,
   "sources": {
     "opening_raw": "assets/sources/opening_raw.mp4",
+    "explain_raw": "assets/sources/explain_raw.mp4",
+    "demo_raw": "assets/sources/demo_raw.mp4",
+    "detach_raw": "assets/sources/detach_raw.mp4",
     "music": "assets/sources/bg_music.mp3",
     "sfx_whoosh": "assets/sources/sfx_whoosh.wav",
     "sfx_odometer": "assets/sources/sfx_odometer.wav",
     "sfx_pop": "assets/sources/sfx_pop.wav",
-    "sfx_chime": "assets/sources/sfx_chime.wav"
+    "sfx_chime": "assets/sources/sfx_chime.wav",
+    "sfx_snap": "assets/sources/sfx_snap.wav",
+    "sfx_unsnap": "assets/sources/sfx_unsnap.wav",
+    "sfx_shutter": "assets/sources/sfx_shutter.wav",
+    "sfx_success": "assets/sources/sfx_success.wav"
   },
   "pip": {
     "diameter_px": 290,
@@ -86,7 +93,7 @@
     },
     {
       "id": "05_smartcap_reveal",
-      "label": "SmartCap Hardware Showcase",
+      "label": "SmartCap Hardware Photos",
       "source": "opening_raw",
       "in": 25.15,
       "out": 28.55,
@@ -95,6 +102,303 @@
       "bg_clip": "assets/generated/03_smartcap_reveal.mp4",
       "bg_in": 0.0,
       "sfx": "sfx_chime"
+    },
+    {
+      "id": "06_how_it_works",
+      "label": "How Does It Work Hook",
+      "source": "explain_raw",
+      "in": 4.35,
+      "out": 6.20,
+      "mode": "fullscreen",
+      "zoom": 1.06,
+      "sfx": "sfx_whoosh"
+    },
+    {
+      "id": "07_single_button",
+      "label": "Single Button UI",
+      "source": "explain_raw",
+      "in": 6.78,
+      "out": 8.63,
+      "mode": "pip_lr",
+      "head_crop_1080p": {"w": 560, "h": 560, "x": 800, "y": 140},
+      "bg_clip": "assets/generated/04_single_button.mp4",
+      "bg_in": 0.0,
+      "sfx": "sfx_pop"
+    },
+    {
+      "id": "08_click_start",
+      "label": "Click Button to Start",
+      "source": "explain_raw",
+      "in": 9.65,
+      "out": 12.30,
+      "mode": "pip_lr",
+      "head_crop_1080p": {"w": 560, "h": 560, "x": 800, "y": 140},
+      "bg_clip": "assets/generated/04_single_button.mp4",
+      "bg_in": 1.85,
+      "sfx": null
+    },
+    {
+      "id": "09_four_modes_intro",
+      "label": "Four Core Modes Intro",
+      "source": "explain_raw",
+      "in": 12.55,
+      "out": 15.50,
+      "mode": "fullscreen",
+      "zoom": 1.08,
+      "sfx": null
+    },
+    {
+      "id": "10_modes_list",
+      "label": "Four Modes Named",
+      "source": "explain_raw",
+      "in": 15.88,
+      "out": 20.13,
+      "mode": "pip_lr",
+      "head_crop_1080p": {"w": 560, "h": 560, "x": 800, "y": 140},
+      "bg_clip": "assets/generated/05_modes_overview.mp4",
+      "bg_in": 0.0,
+      "sfx": "sfx_pop"
+    },
+    {
+      "id": "11_mode_scene",
+      "label": "Mode 1 Scene Describer",
+      "source": "explain_raw",
+      "in": 20.30,
+      "out": 23.75,
+      "mode": "pip_lr",
+      "head_crop_1080p": {"w": 560, "h": 560, "x": 800, "y": 140},
+      "bg_clip": "assets/generated/05_modes_overview.mp4",
+      "bg_in": 4.25,
+      "sfx": null
+    },
+    {
+      "id": "12_mode_object",
+      "label": "Mode 2 Object Detector",
+      "source": "explain_raw",
+      "in": 24.25,
+      "out": 30.15,
+      "mode": "pip_lr",
+      "head_crop_1080p": {"w": 560, "h": 560, "x": 800, "y": 140},
+      "bg_clip": "assets/generated/05_modes_overview.mp4",
+      "bg_in": 7.70,
+      "sfx": null
+    },
+    {
+      "id": "13_mode_text",
+      "label": "Mode 3 Text Reader",
+      "source": "explain_raw",
+      "in": 30.58,
+      "out": 33.03,
+      "mode": "pip_lr",
+      "head_crop_1080p": {"w": 560, "h": 560, "x": 800, "y": 140},
+      "bg_clip": "assets/generated/05_modes_overview.mp4",
+      "bg_in": 13.60,
+      "sfx": null
+    },
+    {
+      "id": "14_live_flagship",
+      "label": "Live Scenario Flagship",
+      "source": "explain_raw",
+      "in": 33.25,
+      "out": 36.00,
+      "mode": "pip_lr",
+      "head_crop_1080p": {"w": 560, "h": 560, "x": 800, "y": 140},
+      "bg_clip": "assets/generated/06_live_scenario.mp4",
+      "bg_in": 0.0,
+      "sfx": "sfx_whoosh"
+    },
+    {
+      "id": "15_live_loop_a",
+      "label": "Live Loop 10s Capture",
+      "source": "explain_raw",
+      "in": 36.98,
+      "out": 40.43,
+      "mode": "pip_lr",
+      "head_crop_1080p": {"w": 560, "h": 560, "x": 800, "y": 140},
+      "bg_clip": "assets/generated/06_live_scenario.mp4",
+      "bg_in": 2.75,
+      "sfx": null
+    },
+    {
+      "id": "16_live_loop_b",
+      "label": "Live Loop Describes",
+      "source": "explain_raw",
+      "in": 40.88,
+      "out": 42.98,
+      "mode": "pip_lr",
+      "head_crop_1080p": {"w": 560, "h": 560, "x": 800, "y": 140},
+      "bg_clip": "assets/generated/06_live_scenario.mp4",
+      "bg_in": 6.20,
+      "sfx": null
+    },
+    {
+      "id": "17_live_loop_c",
+      "label": "Live Loop Keeps Updated",
+      "source": "explain_raw",
+      "in": 43.30,
+      "out": 46.10,
+      "mode": "pip_lr",
+      "head_crop_1080p": {"w": 560, "h": 560, "x": 800, "y": 140},
+      "bg_clip": "assets/generated/06_live_scenario.mp4",
+      "bg_in": 8.30,
+      "sfx": null
+    },
+    {
+      "id": "18_live_loop_d",
+      "label": "Live Loop Surroundings",
+      "source": "explain_raw",
+      "in": 46.62,
+      "out": 47.67,
+      "mode": "pip_lr",
+      "head_crop_1080p": {"w": 560, "h": 560, "x": 800, "y": 140},
+      "bg_clip": "assets/generated/06_live_scenario.mp4",
+      "bg_in": 11.10,
+      "sfx": null
+    },
+    {
+      "id": "19_demo_wake",
+      "label": "Demo SmartCap Activated",
+      "source": "demo_raw",
+      "gain_db": -10.5,
+      "in": 2.58,
+      "out": 4.43,
+      "mode": "fullscreen",
+      "zoom": 1.0,
+      "sfx": "sfx_chime"
+    },
+    {
+      "id": "20_demo_scene",
+      "label": "Demo Scene Describer Menu",
+      "source": "demo_raw",
+      "gain_db": -10.5,
+      "in": 5.58,
+      "out": 7.68,
+      "mode": "fullscreen",
+      "zoom": 1.0,
+      "sfx": null
+    },
+    {
+      "id": "21_demo_tap",
+      "label": "Demo Tap Hint",
+      "source": "demo_raw",
+      "gain_db": -10.5,
+      "in": 9.00,
+      "out": 10.45,
+      "mode": "fullscreen",
+      "zoom": 1.0,
+      "sfx": null
+    },
+    {
+      "id": "22_demo_hold",
+      "label": "Demo Hold Hint",
+      "source": "demo_raw",
+      "gain_db": -10.5,
+      "in": 10.68,
+      "out": 12.68,
+      "mode": "fullscreen",
+      "zoom": 1.0,
+      "sfx": null
+    },
+    {
+      "id": "23_demo_obj",
+      "label": "Demo Tap to Object Detector",
+      "source": "demo_raw",
+      "gain_db": -10.5,
+      "in": 14.70,
+      "out": 16.95,
+      "mode": "fullscreen",
+      "zoom": 1.0,
+      "sfx": null
+    },
+    {
+      "id": "24_demo_started",
+      "label": "Demo Object Detector Started",
+      "source": "demo_raw",
+      "gain_db": -10.5,
+      "in": 22.42,
+      "out": 24.17,
+      "mode": "fullscreen",
+      "zoom": 1.0,
+      "sfx": null
+    },
+    {
+      "id": "25_demo_capture",
+      "label": "Demo Capturing Image",
+      "source": "demo_raw",
+      "gain_db": -10.5,
+      "in": 29.60,
+      "out": 31.60,
+      "mode": "fullscreen",
+      "zoom": 1.0,
+      "sfx": null,
+      "extra_sfx": [
+        {"sfx": "sfx_shutter", "offset_sec": 1.72, "gain_db": -12.0}
+      ]
+    },
+    {
+      "id": "26_demo_ans1",
+      "label": "Demo Spoken Output Cylinder",
+      "source": "demo_raw",
+      "gain_db": -10.5,
+      "in": 36.00,
+      "out": 39.25,
+      "mode": "fullscreen",
+      "zoom": 1.0,
+      "sfx": "sfx_pop"
+    },
+    {
+      "id": "27_demo_ans2",
+      "label": "Demo Spoken Output 3D Printer",
+      "source": "demo_raw",
+      "gain_db": -10.5,
+      "in": 39.72,
+      "out": 42.42,
+      "mode": "fullscreen",
+      "zoom": 1.0,
+      "sfx": null
+    },
+    {
+      "id": "28_detach_intro",
+      "label": "Detachable Feature Hook",
+      "source": "detach_raw",
+      "in": 8.78,
+      "out": 10.83,
+      "mode": "fullscreen",
+      "zoom": 1.06,
+      "sfx": "sfx_whoosh"
+    },
+    {
+      "id": "29_detach_what",
+      "label": "Detachable Back-Forth Reveal 1",
+      "source": "detach_raw",
+      "in": 11.28,
+      "out": 14.98,
+      "mode": "pip_lr",
+      "head_crop_1080p": {"w": 560, "h": 560, "x": 600, "y": 140},
+      "bg_clip": "assets/generated/07_detachable_snap.mp4",
+      "bg_in": 0.0,
+      "sfx": null,
+      "extra_sfx": [
+        {"sfx": "sfx_unsnap", "offset_sec": 0.90, "gain_db": -10.5},
+        {"sfx": "sfx_snap", "offset_sec": 2.40, "gain_db": -10.5}
+      ]
+    },
+    {
+      "id": "30_detach_when",
+      "label": "Detachable Back-Forth Reveal 2",
+      "source": "detach_raw",
+      "in": 15.22,
+      "out": 21.07,
+      "mode": "pip_lr",
+      "head_crop_1080p": {"w": 560, "h": 560, "x": 600, "y": 140},
+      "bg_clip": "assets/generated/07_detachable_snap.mp4",
+      "bg_in": 3.70,
+      "sfx": null,
+      "extra_sfx": [
+        {"sfx": "sfx_unsnap", "offset_sec": 0.60, "gain_db": -10.5},
+        {"sfx": "sfx_snap", "offset_sec": 3.88, "gain_db": -10.5},
+        {"sfx": "sfx_success", "offset_sec": 5.20, "gain_db": -17.0}
+      ]
     }
   ]
 }

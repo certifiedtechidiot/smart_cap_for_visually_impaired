@@ -49,8 +49,170 @@
   },
   {
     "start": 15.35,
-    "end": 18.70,
+    "end": 18.73,
     "text": "we have built a Smart Cap\nfor the visually impaired.",
+    "layout": "pip"
+  },
+  {
+    "start": 18.77,
+    "end": 20.58,
+    "text": "Well, how does the cap work?",
+    "layout": "center"
+  },
+  {
+    "start": 20.62,
+    "end": 22.43,
+    "text": "We have built a single-button UI.",
+    "layout": "pip"
+  },
+  {
+    "start": 22.47,
+    "end": 25.08,
+    "text": "You have to click the button,\nand it will start the cap.",
+    "layout": "pip"
+  },
+  {
+    "start": 25.12,
+    "end": 28.02,
+    "text": "In the cap, we have built different modes:",
+    "layout": "center"
+  },
+  {
+    "start": 28.06,
+    "end": 30.05,
+    "text": "Scene Describer, Object Detector,",
+    "layout": "pip"
+  },
+  {
+    "start": 30.05,
+    "end": 32.28,
+    "text": "Text Reader, and Live Scenario Teller.",
+    "layout": "pip"
+  },
+  {
+    "start": 32.32,
+    "end": 35.72,
+    "text": "Scene Describer describes the scene\nin front of the camera,",
+    "layout": "pip"
+  },
+  {
+    "start": 35.77,
+    "end": 38.90,
+    "text": "Object Detector detects the object\nin front of the camera",
+    "layout": "pip"
+  },
+  {
+    "start": 38.90,
+    "end": 41.62,
+    "text": "and describes it for the blind person,",
+    "layout": "pip"
+  },
+  {
+    "start": 41.67,
+    "end": 44.08,
+    "text": "Text Reader is useful\nwhen you want to read books.",
+    "layout": "pip"
+  },
+  {
+    "start": 44.12,
+    "end": 46.82,
+    "text": "Live Scenario Teller is our flagship mode.",
+    "layout": "pip"
+  },
+  {
+    "start": 46.87,
+    "end": 50.28,
+    "text": "Every 10 seconds, this device\ncaptures the image",
+    "layout": "pip"
+  },
+  {
+    "start": 50.32,
+    "end": 52.38,
+    "text": "in front of the camera and describes",
+    "layout": "pip"
+  },
+  {
+    "start": 52.42,
+    "end": 56.22,
+    "text": "the image, and keeps the blind person\nupdated about the surroundings.",
+    "layout": "pip"
+  },
+  {
+    "start": 56.28,
+    "end": 58.08,
+    "text": "SmartCap activated.",
+    "layout": "center"
+  },
+  {
+    "start": 58.12,
+    "end": 60.18,
+    "text": "Current mode is Scene Describer.",
+    "layout": "center"
+  },
+  {
+    "start": 60.22,
+    "end": 61.63,
+    "text": "Tap to change mode.",
+    "layout": "center"
+  },
+  {
+    "start": 61.67,
+    "end": 63.62,
+    "text": "Hold to enter selected mode.",
+    "layout": "center"
+  },
+  {
+    "start": 64.15,
+    "end": 65.88,
+    "text": "Object Detector.",
+    "layout": "center"
+  },
+  {
+    "start": 65.92,
+    "end": 67.62,
+    "text": "Object Detector started.",
+    "layout": "center"
+  },
+  {
+    "start": 68.10,
+    "end": 69.62,
+    "text": "Capturing the image.",
+    "layout": "center"
+  },
+  {
+    "start": 69.67,
+    "end": 72.88,
+    "text": "White and green vertical cylinder\nstands in the center.",
+    "layout": "center"
+  },
+  {
+    "start": 72.92,
+    "end": 75.56,
+    "text": "A black 3D printer sits on the right.",
+    "layout": "center"
+  },
+  {
+    "start": 75.62,
+    "end": 77.62,
+    "text": "Another feature is de-attachability.",
+    "layout": "center"
+  },
+  {
+    "start": 77.67,
+    "end": 81.32,
+    "text": "The Raspberry Pi is completely\ndetachable from the cap.",
+    "layout": "pip"
+  },
+  {
+    "start": 81.37,
+    "end": 84.55,
+    "text": "So you can detach it whenever\nyou don't want to use it,",
+    "layout": "pip"
+  },
+  {
+    "start": 84.55,
+    "end": 87.15,
+    "text": "and attach it back whenever\nyou want to use it.",
     "layout": "pip"
   }
 ]

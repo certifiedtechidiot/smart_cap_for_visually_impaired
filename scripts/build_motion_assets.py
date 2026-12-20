@@ -10,6 +10,10 @@ SPECS = [
     ("scene_01_problem_2_2b.html", "01_problem_2_2b.mp4", 4.5),
     ("scene_02_tc3_statement.html", "02_tc3_statement.mp4", 4.0),
     ("scene_03_smartcap_reveal.html", "03_smartcap_reveal.mp4", 4.0),
+    ("scene_04_single_button.html", "04_single_button.mp4", 5.0),
+    ("scene_05_modes_overview.html", "05_modes_overview.mp4", 16.5),
+    ("scene_06_live_scenario.html", "06_live_scenario.mp4", 13.0),
+    ("scene_07_detachable_snap.html", "07_detachable_snap.mp4", 10.5),
 ]
 
 

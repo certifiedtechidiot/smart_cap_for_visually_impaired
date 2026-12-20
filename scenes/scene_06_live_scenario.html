@@ -1,0 +1,217 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=IBM+Plex+Mono:wght@600&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background-color: #F3F4F7;
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      color: #11151C;
+    }
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(17, 21, 28, 0.065) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(17, 21, 28, 0.065) 1px, transparent 1px),
+        linear-gradient(to right, rgba(17, 21, 28, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(17, 21, 28, 0.025) 1px, transparent 1px);
+      background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+    }
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 84px 190px 230px 150px;
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 64px;
+      align-items: center;
+    }
+    .big-num {
+      font-weight: 800;
+      font-size: 132px;
+      line-height: 0.92;
+      letter-spacing: -0.06em;
+      color: #11151C;
+    }
+    .accent { color: #FF5500; }
+    .sub-title {
+      margin-top: 20px;
+      font-size: 40px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+    .spec-line {
+      margin-top: 18px;
+      font-family: 'IBM Plex Mono', 'Segoe UI', monospace;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #646B78;
+    }
+    .loop-card {
+      background: #11151C;
+      color: #FFFFFF;
+      border-radius: 26px;
+      padding: 50px 52px;
+      max-width: 740px;
+      justify-self: end;
+      box-shadow: 0 28px 64px rgba(17, 21, 28, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+    .ring-row {
+      display: flex;
+      align-items: center;
+      gap: 40px;
+    }
+    .ring-wrap {
+      position: relative;
+      width: 196px;
+      height: 196px;
+      flex-shrink: 0;
+    }
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .ring-sec {
+      font-size: 46px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+    }
+    .ring-lbl {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 16px;
+      color: #9CA6B4;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+    .stage-title {
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    .stage-sub {
+      margin-top: 10px;
+      font-size: 22px;
+      font-weight: 600;
+      color: #9CA6B4;
+    }
+    .alert-strip {
+      border-radius: 16px;
+      padding: 22px 26px;
+      background: rgba(255, 85, 0, 0.14);
+      border-left: 5px solid #FF5500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .alert-main {
+      font-size: 26px;
+      font-weight: 700;
+      color: #FFFFFF;
+      letter-spacing: -0.02em;
+    }
+    .alert-sub {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 18px;
+      font-weight: 600;
+      color: #FF874C;
+    }
+  </style>
+  <script>
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function easeOutCubic(x) { x = clamp(x, 0, 1); return 1 - Math.pow(1 - x, 3); }
+    function easeOutExpo(x) { x = clamp(x, 0, 1); return x === 1 ? 1 : 1 - Math.pow(2, -10 * x); }
+    function prog(t, t0, dur) { return clamp((t - t0) / dur, 0, 1); }
+
+    window.__setTime = function(t) {
+      const pL = easeOutCubic(prog(t, 0.0, 0.42));
+      const pC = easeOutExpo(prog(t, 0.08, 0.48));
+      const pA = easeOutCubic(prog(t, 7.6, 0.45));
+
+      const left = document.getElementById('leftBlock');
+      left.style.opacity = pL;
+      left.style.transform = `translateY(${(1 - pL) * 24}px)`;
+
+      const card = document.getElementById('loopCard');
+      card.style.opacity = pC;
+      card.style.transform = `translateY(${(1 - pC) * 28}px)`;
+
+      // Sweep loop continuously during 12s beat
+      const cycle = ((t - 2.75) > 0 ? ((t - 2.75) % 4.5) / 4.5 : prog(t, 0.3, 2.45));
+      const circ = 2 * Math.PI * 82;
+      document.getElementById('arc').setAttribute('stroke-dashoffset', (circ * (1 - cycle)).toFixed(2));
+
+      const secLeft = t < 2.75 ? 10 : Math.max(1, 10 - Math.floor(cycle * 10));
+      document.getElementById('ringSec').textContent = secLeft + 's';
+
+      const stTitle = document.getElementById('stageTitle');
+      const stSub = document.getElementById('stageSub');
+      if (t < 3.0) {
+        stTitle.textContent = 'Flagship Mode';
+        stSub.textContent = 'Continuous awareness on the move';
+      } else if (t < 7.6) {
+        stTitle.textContent = 'Auto-Captures Surroundings';
+        stSub.textContent = 'Zero button taps needed while walking';
+      } else {
+        stTitle.textContent = 'Spoken Scene + Hazards';
+        stSub.textContent = 'Keeps the user updated continuously';
+      }
+
+      const alert = document.getElementById('alertStrip');
+      alert.style.opacity = 0.28 + 0.72 * pA;
+      alert.style.transform = `translateY(${(1 - pA) * 12}px)`;
+    };
+  </script>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div class="stage">
+    <div id="leftBlock">
+      <div class="big-num"><span class="accent">10</span>s</div>
+      <div class="sub-title">Live Scenario Teller</div>
+      <div class="spec-line">Hands-Free Safety Loop</div>
+    </div>
+    <div class="loop-card" id="loopCard">
+      <div class="ring-row">
+        <div class="ring-wrap">
+          <svg width="196" height="196" viewBox="0 0 196 196">
+            <circle cx="98" cy="98" r="82" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="12" />
+            <circle id="arc" cx="98" cy="98" r="82" fill="none" stroke="#FF5500" stroke-width="12"
+                    stroke-linecap="round" stroke-dasharray="515.22" stroke-dashoffset="0"
+                    transform="rotate(-90 98 98)" />
+          </svg>
+          <div class="ring-center">
+            <div class="ring-sec" id="ringSec">10s</div>
+            <div class="ring-lbl">Cycle</div>
+          </div>
+        </div>
+        <div>
+          <div class="stage-title" id="stageTitle">Flagship Mode</div>
+          <div class="stage-sub" id="stageSub">Continuous awareness on the move</div>
+        </div>
+      </div>
+      <div class="alert-strip" id="alertStrip">
+        <div class="alert-main">Road &amp; Vehicle Alert</div>
+        <div class="alert-sub">Auto Warning</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

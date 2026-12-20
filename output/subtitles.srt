@@ -33,6 +33,124 @@ under the problem statement
 Accessible Everything,
 
 9
-00:00:15,350 --> 00:00:18,700
+00:00:15,350 --> 00:00:18,730
 we have built a Smart Cap
 for the visually impaired.
+
+10
+00:00:18,770 --> 00:00:20,580
+Well, how does the cap work?
+
+11
+00:00:20,620 --> 00:00:22,430
+We have built a single-button UI.
+
+12
+00:00:22,470 --> 00:00:25,080
+You have to click the button,
+and it will start the cap.
+
+13
+00:00:25,120 --> 00:00:28,020
+In the cap, we have built different modes:
+
+14
+00:00:28,060 --> 00:00:30,050
+Scene Describer, Object Detector,
+
+15
+00:00:30,050 --> 00:00:32,280
+Text Reader, and Live Scenario Teller.
+
+16
+00:00:32,320 --> 00:00:35,720
+Scene Describer describes the scene
+in front of the camera,
+
+17
+00:00:35,770 --> 00:00:38,900
+Object Detector detects the object
+in front of the camera
+
+18
+00:00:38,900 --> 00:00:41,620
+and describes it for the blind person,
+
+19
+00:00:41,670 --> 00:00:44,080
+Text Reader is useful
+when you want to read books.
+
+20
+00:00:44,120 --> 00:00:46,820
+Live Scenario Teller is our flagship mode.
+
+21
+00:00:46,870 --> 00:00:50,280
+Every 10 seconds, this device
+captures the image
+
+22
+00:00:50,320 --> 00:00:52,380
+in front of the camera and describes
+
+23
+00:00:52,420 --> 00:00:56,220
+the image, and keeps the blind person
+updated about the surroundings.
+
+24
+00:00:56,280 --> 00:00:58,080
+SmartCap activated.
+
+25
+00:00:58,120 --> 00:01:00,180
+Current mode is Scene Describer.
+
+26
+00:01:00,220 --> 00:01:01,630
+Tap to change mode.
+
+27
+00:01:01,670 --> 00:01:03,620
+Hold to enter selected mode.
+
+28
+00:01:04,150 --> 00:01:05,880
+Object Detector.
+
+29
+00:01:05,920 --> 00:01:07,620
+Object Detector started.
+
+30
+00:01:08,100 --> 00:01:09,620
+Capturing the image.
+
+31
+00:01:09,670 --> 00:01:12,880
+White and green vertical cylinder
+stands in the center.
+
+32
+00:01:12,920 --> 00:01:15,560
+A black 3D printer sits on the right.
+
+33
+00:01:15,620 --> 00:01:17,620
+Another feature is de-attachability.
+
+34
+00:01:17,670 --> 00:01:21,320
+The Raspberry Pi is completely
+detachable from the cap.
+
+35
+00:01:21,370 --> 00:01:24,550
+So you can detach it whenever
+you don't want to use it,
+
+36
+00:01:24,550 --> 00:01:27,150
+and attach it back whenever
+you want to use it.
