@@ -81,7 +81,11 @@ class RPiButtonDriver(ButtonDriver):
         except Exception as error:
             log(f"GPIO callback error on BCM {channel}: {error}")
 
-    def _poll_loop(self, pins_to_poll: Tuple[int, ...]) -> None:
+    def _poll_loop(
+        self,
+        pins_to_poll: Tuple[int, ...],
+        ready_event: Optional[threading.Event] = None,
+    ) -> None:
         log(f"GPIO polling fallback active on BCM {pins_to_poll}.")
         last_raw: Dict[int, int] = {}
         stable_raw: Dict[int, int] = {}
@@ -97,6 +101,9 @@ class RPiButtonDriver(ButtonDriver):
             last_raw[pin] = val
             stable_raw[pin] = val
             last_change[pin] = now
+
+        if ready_event is not None:
+            ready_event.set()
 
         debounce_seconds = max(self.settings.debounce_ms / 1000.0, 0.05)
 
@@ -165,11 +172,13 @@ class RPiButtonDriver(ButtonDriver):
                 poll_pins.append(pin)
 
         if poll_pins:
+            ready_event = threading.Event()
             threading.Thread(
                 target=self._poll_loop,
-                args=(tuple(poll_pins),),
+                args=(tuple(poll_pins), ready_event),
                 daemon=True,
             ).start()
+            ready_event.wait(timeout=1.0)
 
         return True
 

@@ -137,9 +137,9 @@ class TestGPIOFinderAndMultipin(unittest.TestCase):
             self.assertTrue(driver.start())
             try:
                 fake_gpio.pressed_pins.add(26)
-                time.sleep(0.12)
+                time.sleep(0.15)
                 fake_gpio.pressed_pins.discard(26)
-                time.sleep(0.12)
+                time.sleep(0.15)
             finally:
                 stop_event.set()
                 driver.cleanup()
