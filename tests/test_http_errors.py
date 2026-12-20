@@ -156,12 +156,49 @@ class TestHttpErrorHandling(unittest.TestCase):
             self.assertFalse(bin_res.ok)
             self.assertEqual(bin_res.error_kind, "parse")
 
+    def test_elevenlabs_stt_success_and_groq_fallback_on_401(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            wav_file = tmp_path / "q.wav"
+            wav_file.write_bytes(b"RIFF....")
+            settings = Settings(
+                project_dir=tmp_path,
+                elevenlabs_api_key="el-key",
+                groq_api_key="groq-key",
+                stt_provider="auto",
+            )
+            session = MagicMock(spec=requests.Session)
+            connectivity = ConnectivityChecker(settings, session)
+            stt = STTManager(settings, session, connectivity)
+
+            self.assertEqual(stt.resolved_primary_provider(), "elevenlabs")
+
+            session.post.return_value = _fake_response(
+                200, json_body={"text": "what is on the table"}
+            )
+            self.assertEqual(stt.transcribe(wav_file), "what is on the table")
+            self.assertEqual(
+                session.post.call_args[0][0],
+                "https://api.elevenlabs.io/v1/speech-to-text",
+            )
+            self.assertEqual(
+                session.post.call_args[1]["headers"]["xi-api-key"],
+                "el-key",
+            )
+            self.assertEqual(session.post.call_args[1]["data"]["model_id"], "scribe_v2")
+
+            # On 401 from ElevenLabs, falls back cleanly to Groq Whisper.
+            el_401 = _fake_response(401, json_body={"detail": "Invalid key"})
+            groq_200 = _fake_response(200, json_body={"text": "read that label"})
+            session.post.side_effect = [el_401, groq_200]
+            self.assertEqual(stt.transcribe(wav_file), "read that label")
+
     def test_groq_stt_handles_401_and_timeouts_cleanly(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             wav_file = tmp_path / "q.wav"
             wav_file.write_bytes(b"RIFF....")
-            settings = Settings(project_dir=tmp_path, groq_api_key="bad-key")
+            settings = Settings(project_dir=tmp_path, groq_api_key="bad-key", stt_provider="groq")
             session = MagicMock(spec=requests.Session)
             connectivity = ConnectivityChecker(settings, session)
             stt = STTManager(settings, session, connectivity)

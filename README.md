@@ -33,7 +33,7 @@ SmartCap is a wearable Raspberry Pi assistive vision system for visually impaire
 │   ├── camera.py                # V4L2/desktop/mock capture & aspect-preserving downscaling
 │   ├── audio.py                 # Online TTS (Groq/gTTS + espeak-ng emergency voice), PipeWire/Bluetooth playback
 │   ├── vision_online.py         # AICredits / Gemini / OpenRouter vision client
-│   ├── stt.py                   # Online Groq Whisper STT
+│   ├── stt.py                   # Online ElevenLabs Scribe / Groq Whisper STT
 │   ├── gpio_finder.py           # Interactive BCM/Physical pin & polarity detector
 │   ├── gpio_input.py            # RPi.GPIO (multi-pin edge + polling fallback) & Mock/Keyboard driver
 │   └── controller.py            # State machine, wake-on-button & task queues
@@ -74,7 +74,7 @@ chmod +x setup_pi.sh
 ./setup_pi.sh
 ```
 
-Then add `AICREDITS_API_KEY` to `.env`, verify, and start:
+Then add `AICREDITS_API_KEY` (and `ELEVENLABS_API_KEY` if using Visual Questions with a microphone) to `.env`, verify, and start:
 
 ```bash
 .venv/bin/python main.py --check

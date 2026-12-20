@@ -85,6 +85,7 @@ class Settings:
 
     # API keys
     aicredits_api_key: str = ""
+    elevenlabs_api_key: str = ""
     openrouter_api_key: str = ""
     groq_api_key: str = ""
     gemini_api_key: str = ""
@@ -97,6 +98,9 @@ class Settings:
     gemini_model: str = "gemini-2.5-flash-lite"
     openrouter_model: str = "qwen/qwen3-vl-30b-a3b-thinking"
     openrouter_backup_model: str = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+    stt_provider: str = "auto"  # auto | elevenlabs | groq
+    elevenlabs_stt_model: str = "scribe_v2"
+    elevenlabs_stt_language: str = "eng"
     stt_model: str = "whisper-large-v3-turbo"
 
     # TTS & audio
@@ -192,6 +196,7 @@ def load_settings(project_dir: Path | None = None, load_env_files: bool = True) 
         vq_record_hold_seconds=env_float("VQ_RECORD_HOLD_SECONDS", 0.8),
         debounce_ms=env_int("DEBOUNCE_MS", 180),
         aicredits_api_key=os.getenv("AICREDITS_API_KEY", "").strip(),
+        elevenlabs_api_key=os.getenv("ELEVENLABS_API_KEY", "").strip(),
         openrouter_api_key=os.getenv("OPENROUTER_API_KEY", "").strip(),
         groq_api_key=os.getenv("GROQ_API_KEY", "").strip(),
         gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
@@ -208,6 +213,9 @@ def load_settings(project_dir: Path | None = None, load_env_files: bool = True) 
             "OPENROUTER_BACKUP_MODEL",
             "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
         ).strip(),
+        stt_provider=os.getenv("STT_PROVIDER", "auto").strip().lower() or "auto",
+        elevenlabs_stt_model=os.getenv("ELEVENLABS_STT_MODEL", "scribe_v2").strip() or "scribe_v2",
+        elevenlabs_stt_language=os.getenv("ELEVENLABS_STT_LANGUAGE", "eng").strip() or "eng",
         stt_model=os.getenv("STT_MODEL", "whisper-large-v3-turbo").strip(),
         tts_provider=os.getenv("TTS_PROVIDER", "auto").strip().lower() or "auto",
         groq_tts_model=os.getenv("GROQ_TTS_MODEL", "canopylabs/orpheus-v1-english").strip(),

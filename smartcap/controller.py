@@ -615,7 +615,9 @@ class SmartCapController:
     def print_startup_info(self) -> None:
         active_modes = [m for m in MODES if self.is_mode_selectable(m)]
         primary_vision = self.online_vision.resolved_primary_provider()
+        primary_stt = self.stt.resolved_primary_provider()
         effective_tts = self.audio.effective_tts_provider()
+        mic_ready = self.audio.is_microphone_available()
         pins_str = ", ".join(str(p) for p in self.settings.resolved_button_pins())
 
         print(f"\n{self.settings.device_name.upper()} - ONLINE ASSISTIVE VISION BUILD")
@@ -627,6 +629,7 @@ class SmartCapController:
             f"wake_on_button={self.settings.wait_for_wake_button})"
         )
         print(f"TTS provider: {self.settings.tts_provider} -> {effective_tts}")
+        print(f"STT provider: {self.settings.stt_provider} -> {primary_stt} (mic_available={mic_ready})")
         if self.settings.web_audio_enabled:
             print(f"Web audio relay: http://{self.settings.web_audio_host}:{self.settings.web_audio_port}")
         print(f"Active modes: {', '.join(active_modes)}")
