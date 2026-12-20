@@ -36,7 +36,7 @@ class SmartCapController:
         self.stop_event = threading.Event()
         self.state_lock = threading.RLock()
 
-        self.device_state = "MODE_SELECT"
+        self.device_state = "STANDBY" if settings.wait_for_wake_button else "MODE_SELECT"
         self.current_mode_index = 0
         self.live_flag = False
 
@@ -210,6 +210,9 @@ class SmartCapController:
             in_flight = self._in_flight_mode
             active_mode = MODES[self.current_mode_index]
 
+        if state == "STANDBY":
+            return
+
         if state == "BUSY" and in_flight and self.is_mode_available_offline(in_flight):
             log(
                 f"Internet lost ({source}:{context}) while {in_flight} is in flight; "
@@ -241,6 +244,9 @@ class SmartCapController:
 
         with self.state_lock:
             state = self.device_state
+
+        if state == "STANDBY":
+            return
 
         if state == "BUSY":
             log("Internet restored while task BUSY; warm server stopped, keeping active task.")
@@ -794,6 +800,21 @@ class SmartCapController:
 
         threading.Thread(target=_checker, daemon=True).start()
 
+    def activate_from_standby(self) -> None:
+        """Wake SmartCap from STANDBY into MODE_SELECT when the button is triggered."""
+        with self.state_lock:
+            if self.device_state != "STANDBY":
+                return
+            self.device_state = "MODE_SELECT"
+            selectable = self.selectable_mode_indexes()
+            self.current_mode_index = selectable[0] if selectable else 0
+            mode_name = MODES[self.current_mode_index]
+
+        log("STATE -> MODE_SELECT (woken by button)")
+        self.audio.speak(f"{self.settings.device_name} activated.")
+        self.audio.speak(f"Current mode is {mode_name}")
+        self.audio.speak("Tap to change mode. Hold to enter selected mode.")
+
     def handle_button_pressed(self) -> None:
         with self.state_lock:
             if self.button_is_down:
@@ -804,6 +825,8 @@ class SmartCapController:
             start_state = self.device_state
 
         log(f"Button pressed in {start_state}")
+        if start_state == "STANDBY":
+            return
         if start_state in ("MODE_SELECT", "READY", "LIVE", "VQ_READY"):
             self._start_general_hold_checker(start_state)
         elif start_state == "VQ_WAIT_QUESTION":
@@ -819,6 +842,10 @@ class SmartCapController:
             mode_index = self.current_mode_index
 
         log(f"Button released in {release_state}. hold={was_hold}")
+
+        if release_state == "STANDBY":
+            self.activate_from_standby()
+            return
 
         if release_state == "VQ_RECORDING":
             audio_path = self._stop_question_recording()
@@ -859,8 +886,12 @@ class SmartCapController:
         effective_tts = self.audio._effective_tts_provider()
         print(f"\n{self.settings.device_name.upper()} - HYBRID ONLINE/OFFLINE BUILD")
         print("-" * 62)
+        pins_str = ", ".join(str(p) for p in self.settings.resolved_button_pins())
         print(f"Project dir: {self.settings.project_dir}")
-        print(f"Button BCM pin: {self.settings.button_pin} (mode={self.settings.gpio_mode})")
+        print(
+            f"Button BCM pin(s): {pins_str} "
+            f"(mode={self.settings.gpio_mode}, wake_on_button={self.settings.wait_for_wake_button})"
+        )
         print(
             f"TTS provider: {self.settings.tts_provider} -> {effective_tts} "
             f"(offline policy={self.settings.offline_tts_policy})"
@@ -937,9 +968,12 @@ class SmartCapController:
         if not self.start_background_services(start_gpio=True, interactive_gpio=True):
             return 1
 
-        self.audio.speak(f"{self.settings.device_name} activated.")
-        self.audio.speak(f"Current mode is {self.current_mode_name()}")
-        self.audio.speak("Tap to change mode. Hold to enter selected mode.")
+        if self.settings.wait_for_wake_button:
+            log("STANDBY: waiting for button trigger to activate SmartCap.")
+        else:
+            self.audio.speak(f"{self.settings.device_name} activated.")
+            self.audio.speak(f"Current mode is {self.current_mode_name()}")
+            self.audio.speak("Tap to change mode. Hold to enter selected mode.")
 
         try:
             while not self.stop_event.is_set():

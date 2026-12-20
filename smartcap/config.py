@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Tuple
+from typing import Optional, Tuple
 
 from dotenv import load_dotenv
 
@@ -40,6 +40,23 @@ def env_float(name: str, default: float) -> float:
         return default
 
 
+def env_int_tuple(name: str) -> Optional[Tuple[int, ...]]:
+    """Parse a comma-separated tuple of integers when provided."""
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return None
+    items = []
+    for part in raw.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        try:
+            items.append(int(part))
+        except ValueError:
+            continue
+    return tuple(dict.fromkeys(items)) if items else None
+
+
 def env_tuple(name: str, default: Tuple[str, ...]) -> Tuple[str, ...]:
     """Parse a comma-separated tuple of lowercase keywords."""
     raw = os.getenv(name)
@@ -58,8 +75,10 @@ class Settings:
 
     # GPIO / button
     button_pin: int = 17
+    button_pins: Optional[Tuple[int, ...]] = None
     button_active_low: bool = False
     gpio_mode: str = "auto"  # auto | rpi | mock
+    wait_for_wake_button: bool = False
     long_hold_seconds: float = 2.0
     vq_record_hold_seconds: float = 0.8
     debounce_ms: int = 180
@@ -151,6 +170,12 @@ class Settings:
         """Connect/read timeout tuple for online vision requests."""
         return (self.online_connect_timeout, self.online_http_timeout)
 
+    def resolved_button_pins(self) -> Tuple[int, ...]:
+        """Return all configured BCM button pins in priority order."""
+        if self.button_pins:
+            return tuple(dict.fromkeys(self.button_pins))
+        return (self.button_pin,)
+
     def resolve_path(self, path: Path) -> Path:
         """Resolve relative paths against project_dir."""
         if path.is_absolute():
@@ -179,8 +204,10 @@ def load_settings(project_dir: Path | None = None, load_env_files: bool = True) 
         project_dir=root,
         device_name=os.getenv("DEVICE_NAME", "SmartCap").strip() or "SmartCap",
         button_pin=env_int("BUTTON_PIN", 17),
+        button_pins=env_int_tuple("BUTTON_PINS"),
         button_active_low=env_bool("BUTTON_ACTIVE_LOW", False),
         gpio_mode=os.getenv("GPIO_MODE", "auto").strip().lower() or "auto",
+        wait_for_wake_button=env_bool("WAIT_FOR_WAKE_BUTTON", False),
         long_hold_seconds=env_float("LONG_HOLD_SECONDS", 2.0),
         vq_record_hold_seconds=env_float("VQ_RECORD_HOLD_SECONDS", 0.8),
         debounce_ms=env_int("DEBOUNCE_MS", 180),

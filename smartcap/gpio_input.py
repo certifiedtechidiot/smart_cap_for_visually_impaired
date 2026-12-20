@@ -1,11 +1,11 @@
-"""GPIO button driver with edge detection, polling fallback, and Windows/local mock keyboard mode."""
+"""GPIO button driver with multi-pin support, edge/polling fallback, and desktop mock mode."""
 
 from __future__ import annotations
 
 import sys
 import threading
 import time
-from typing import Callable, Optional
+from typing import Callable, Dict, Optional, Tuple
 
 from smartcap.config import Settings
 from smartcap.logger import log
@@ -27,7 +27,7 @@ class ButtonDriver:
 
 
 class RPiButtonDriver(ButtonDriver):
-    """Raspberry Pi GPIO driver using edge detection with automatic polling fallback."""
+    """Raspberry Pi GPIO driver supporting one or more BCM pins with edge + polling fallback."""
 
     def __init__(
         self,
@@ -35,101 +35,149 @@ class RPiButtonDriver(ButtonDriver):
         stop_event: threading.Event,
         on_press: Callable[[], None],
         on_release: Callable[[], None],
+        gpio_module=None,
     ) -> None:
         self.settings = settings
         self.stop_event = stop_event
         self.on_press = on_press
         self.on_release = on_release
+        self._gpio = gpio_module if gpio_module is not None else GPIO
+        self._pins: Tuple[int, ...] = settings.resolved_button_pins()
         self._active_level = 0 if settings.button_active_low else 1
+        self._lock = threading.Lock()
+        self._active_pin: Optional[int] = None
 
     def _is_pressed_raw(self, raw_value: int) -> bool:
         return int(raw_value) == self._active_level
 
-    def _gpio_callback(self, _channel: int) -> None:
-        if GPIO is None:
-            return
-        try:
-            raw = GPIO.input(self.settings.button_pin)
-            if self._is_pressed_raw(raw):
-                self.on_press()
-            else:
-                self.on_release()
-        except Exception as error:
-            log(f"GPIO callback error: {error}")
+    def _handle_pin_level(self, pin: int, raw_value: int) -> None:
+        pressed = self._is_pressed_raw(raw_value)
+        should_press = False
+        should_release = False
 
-    def _poll_loop(self) -> None:
-        log(f"GPIO polling fallback active on BCM {self.settings.button_pin}.")
-        try:
-            last_raw = GPIO.input(self.settings.button_pin)
-            stable_raw = last_raw
-            last_change = time.time()
-        except Exception as error:
-            log(f"GPIO polling could not read pin: {error}")
+        with self._lock:
+            if pressed:
+                if self._active_pin is None:
+                    self._active_pin = pin
+                    should_press = True
+            else:
+                if self._active_pin == pin:
+                    self._active_pin = None
+                    should_release = True
+
+        if should_press:
+            log(f"Button pressed on BCM {pin}")
+            self.on_press()
+        elif should_release:
+            log(f"Button released on BCM {pin}")
+            self.on_release()
+
+    def _gpio_callback(self, channel: int) -> None:
+        if self._gpio is None:
             return
+        try:
+            raw = self._gpio.input(channel)
+            self._handle_pin_level(channel, raw)
+        except Exception as error:
+            log(f"GPIO callback error on BCM {channel}: {error}")
+
+    def _poll_loop(self, pins_to_poll: Tuple[int, ...]) -> None:
+        log(f"GPIO polling fallback active on BCM {pins_to_poll}.")
+        last_raw: Dict[int, int] = {}
+        stable_raw: Dict[int, int] = {}
+        last_change: Dict[int, float] = {}
+        now = time.time()
+
+        for pin in pins_to_poll:
+            try:
+                val = int(self._gpio.input(pin))
+            except Exception as error:
+                log(f"GPIO polling could not read BCM {pin}: {error}")
+                val = 1 - self._active_level
+            last_raw[pin] = val
+            stable_raw[pin] = val
+            last_change[pin] = now
 
         debounce_seconds = max(self.settings.debounce_ms / 1000.0, 0.05)
 
         while not self.stop_event.is_set():
-            try:
-                raw = GPIO.input(self.settings.button_pin)
-            except Exception as error:
-                log(f"GPIO polling read error: {error}")
-                time.sleep(0.2)
-                continue
-
             now = time.time()
-            if raw != last_raw:
-                last_raw = raw
-                last_change = now
+            for pin in pins_to_poll:
+                try:
+                    raw = int(self._gpio.input(pin))
+                except Exception as error:
+                    log(f"GPIO polling read error on BCM {pin}: {error}")
+                    continue
 
-            if raw != stable_raw and now - last_change >= debounce_seconds:
-                stable_raw = raw
-                if self._is_pressed_raw(stable_raw):
-                    self.on_press()
-                else:
-                    self.on_release()
+                if raw != last_raw[pin]:
+                    last_raw[pin] = raw
+                    last_change[pin] = now
+
+                if raw != stable_raw[pin] and now - last_change[pin] >= debounce_seconds:
+                    stable_raw[pin] = raw
+                    self._handle_pin_level(pin, stable_raw[pin])
 
             time.sleep(0.02)
 
     def start(self) -> bool:
-        if GPIO is None:
+        if self._gpio is None:
             return False
 
-        pull_mode = GPIO.PUD_UP if self.settings.button_active_low else GPIO.PUD_DOWN
+        pull_mode = self._gpio.PUD_UP if self.settings.button_active_low else self._gpio.PUD_DOWN
         try:
-            GPIO.setwarnings(False)
-            GPIO.setmode(GPIO.BCM)
+            self._gpio.setwarnings(False)
+            self._gpio.setmode(self._gpio.BCM)
+        except Exception as error:
+            log(f"GPIO initialization failed: {error}")
+            return False
+
+        ready_pins = []
+        poll_pins = []
+
+        for pin in self._pins:
             try:
-                GPIO.remove_event_detect(self.settings.button_pin)
-            except Exception:
-                pass
-            GPIO.setup(self.settings.button_pin, GPIO.IN, pull_up_down=pull_mode)
-        except Exception as error:
-            log(f"GPIO setup failed on BCM {self.settings.button_pin}: {error}")
+                try:
+                    self._gpio.remove_event_detect(pin)
+                except Exception:
+                    pass
+                self._gpio.setup(pin, self._gpio.IN, pull_up_down=pull_mode)
+                ready_pins.append(pin)
+            except Exception as error:
+                log(f"GPIO setup failed on BCM {pin}: {error}")
+
+        if not ready_pins:
             return False
 
-        try:
-            GPIO.add_event_detect(
-                self.settings.button_pin,
-                GPIO.BOTH,
-                callback=self._gpio_callback,
-                bouncetime=self.settings.debounce_ms,
-            )
-            log(
-                f"GPIO button ready on BCM {self.settings.button_pin} using edge detection "
-                f"(active_low={self.settings.button_active_low})."
-            )
-            return True
-        except Exception as error:
-            log(f"GPIO edge detection unavailable ({error}); starting polling fallback.")
-            threading.Thread(target=self._poll_loop, daemon=True).start()
-            return True
+        for pin in ready_pins:
+            try:
+                self._gpio.add_event_detect(
+                    pin,
+                    self._gpio.BOTH,
+                    callback=self._gpio_callback,
+                    bouncetime=self.settings.debounce_ms,
+                )
+                log(
+                    f"GPIO button ready on BCM {pin} using edge detection "
+                    f"(active_low={self.settings.button_active_low})."
+                )
+            except Exception as error:
+                log(f"GPIO edge detection unavailable on BCM {pin} ({error}); using polling fallback.")
+                poll_pins.append(pin)
+
+        if poll_pins:
+            threading.Thread(
+                target=self._poll_loop,
+                args=(tuple(poll_pins),),
+                daemon=True,
+            ).start()
+
+        return True
 
     def cleanup(self) -> None:
-        if GPIO is None:
+        if self._gpio is None:
             return
         try:
-            GPIO.cleanup()
+            self._gpio.cleanup()
         except Exception:
             pass
 
@@ -170,9 +218,7 @@ class MockKeyboardButtonDriver(ButtonDriver):
         self.on_release()
 
     def hold(self, duration: Optional[float] = None) -> None:
-        hold_time = (
-            duration if duration is not None else self.settings.long_hold_seconds + 0.15
-        )
+        hold_time = duration if duration is not None else self.settings.long_hold_seconds + 0.15
         self.on_press()
         time.sleep(max(0.05, hold_time))
         self.on_release()
@@ -189,7 +235,6 @@ class MockKeyboardButtonDriver(ButtonDriver):
                 break
 
             if not line:
-                # EOF reached
                 break
 
             cmd = line.strip().lower()

@@ -22,7 +22,8 @@ SmartCap is a wearable Raspberry Pi assistive vision system for visually impaire
 
 ```text
 .
-├── main.py                      # CLI & systemd entrypoint (--mock-gpio, --mock-camera, --offline, --check)
+├── main.py                      # CLI & systemd entrypoint (--mock-gpio, --find-button, --offline, --check)
+├── find_button.py               # Standalone GPIO pin finder helper (--save to update .env)
 ├── setup_pi.sh                  # Raspberry Pi OS Bookworm/Trixie setup (apt, venv, llama.cpp, SmolVLM, systemd)
 ├── requirements.txt             # Python dependencies
 ├── .env.example                 # Safe configuration template (no secrets)
@@ -53,7 +54,7 @@ SmartCap is a wearable Raspberry Pi assistive vision system for visually impaire
 | Camera | USB Webcam (`/dev/video0`, `CAMERA_BACKEND=auto` -> V4L2 on Linux) |
 | Speaker | Bluetooth Speaker (PipeWire/PulseAudio via `pw-play`/`paplay`/`mpg123`/`espeak-ng`) |
 | Microphone | Optional (`MICROPHONE_ENABLED=auto`, `HIDE_VQ_WITHOUT_MIC=true` when absent) |
-| Button / Touch Sensor | Single button on **BCM 17**, active-HIGH (`PUD_DOWN`) |
+| Button / Touch Sensor | `BUTTON_PINS=26,27,17` (BCM), active-HIGH (`PUD_DOWN`); run `--find-button` to pinpoint yours |
 
 ### One-Button Controls
 
@@ -98,6 +99,17 @@ Optional flags for `setup_pi.sh`:
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+### Detect Which GPIO Pin Your Button Uses
+
+If you aren't sure whether your button/touch sensor is wired to BCM `26`, `27`, `17`, or another header pin:
+
+```bash
+sudo systemctl stop smartcap   # stop background service if running
+.venv/bin/python main.py --find-button --save-pin
+```
+
+Press/tap your button when prompted—it prints both the **BCM** and **Physical Pin** number, detects `active-HIGH` vs `active-LOW`, and writes `BUTTON_PIN`/`BUTTON_PINS`/`BUTTON_ACTIVE_LOW` directly to `.env`. You can also set `WAIT_FOR_WAKE_BUTTON=true` in `.env` if you want SmartCap to wait silently in `STANDBY` on boot until that button is pressed.
 
 ### Run interactive desktop simulation without Pi hardware
 

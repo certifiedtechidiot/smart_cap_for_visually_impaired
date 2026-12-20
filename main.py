@@ -9,6 +9,7 @@ from typing import Sequence
 
 from smartcap.config import load_settings
 from smartcap.controller import SmartCapController
+from smartcap.gpio_finder import run_pin_finder_cli
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -40,12 +41,26 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Print startup diagnostics and exit without starting GPIO or workers.",
     )
+    parser.add_argument(
+        "--find-button",
+        action="store_true",
+        help="Scan Raspberry Pi GPIO pins to identify which pin your button is wired to.",
+    )
+    parser.add_argument(
+        "--save-pin",
+        action="store_true",
+        help="With --find-button, save the detected pin to .env automatically.",
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
     settings = load_settings()
+
+    if args.find_button:
+        env_path = settings.project_dir / ".env" if args.save_pin else None
+        return run_pin_finder_cli(save_env_path=env_path)
 
     if args.mock_gpio:
         settings.gpio_mode = "mock"
