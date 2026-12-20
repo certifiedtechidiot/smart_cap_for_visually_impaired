@@ -1,0 +1,137 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=IBM+Plex+Mono:wght@600&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background-color: #F3F4F7;
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      color: #11151C;
+    }
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(17, 21, 28, 0.065) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(17, 21, 28, 0.065) 1px, transparent 1px),
+        linear-gradient(to right, rgba(17, 21, 28, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(17, 21, 28, 0.025) 1px, transparent 1px);
+      background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+    }
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 120px 180px 180px 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hero-card {
+      background: #FFFFFF;
+      border-radius: 28px;
+      padding: 76px 92px;
+      box-shadow: 0 24px 60px rgba(17, 21, 28, 0.07);
+      border: 1px solid rgba(17, 21, 28, 0.06);
+      display: flex;
+      align-items: center;
+      gap: 88px;
+      max-width: 1260px;
+    }
+    .metric-val {
+      font-family: 'Inter', 'Segoe UI', sans-serif;
+      font-weight: 800;
+      font-size: 168px;
+      line-height: 0.94;
+      letter-spacing: -0.055em;
+      color: #11151C;
+      white-space: nowrap;
+    }
+    .metric-plus {
+      color: #FF5500;
+    }
+    .metric-label {
+      margin-top: 22px;
+      font-family: 'IBM Plex Mono', 'Segoe UI', monospace;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #646B78;
+    }
+    .bar-wrap {
+      width: 380px;
+    }
+    .bar-track {
+      height: 18px;
+      width: 100%;
+      background: #EAEDF2;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: #FF5500;
+      border-radius: 999px;
+    }
+    .bar-caption {
+      margin-top: 18px;
+      font-size: 28px;
+      line-height: 1.38;
+      font-weight: 600;
+      color: #11151C;
+      letter-spacing: -0.02em;
+    }
+    .bar-sub {
+      margin-top: 8px;
+      font-size: 22px;
+      color: #646B78;
+      font-weight: 500;
+    }
+  </style>
+  <script>
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function easeOutCubic(x) { x = clamp(x, 0, 1); return 1 - Math.pow(1 - x, 3); }
+    function easeOutExpo(x) { x = clamp(x, 0, 1); return x === 1 ? 1 : 1 - Math.pow(2, -10 * x); }
+    function prog(t, t0, dur) { return clamp((t - t0) / dur, 0, 1); }
+
+    window.__setTime = function(t) {
+      const cardP = easeOutCubic(prog(t, 0.0, 0.48));
+      const countP = easeOutExpo(prog(t, 0.25, 1.35));
+      const barP = easeOutExpo(prog(t, 0.45, 1.35));
+
+      const card = document.getElementById('heroCard');
+      card.style.opacity = cardP;
+      card.style.transform = `translateY(${(1 - cardP) * 32}px) scale(${0.96 + 0.04 * cardP})`;
+
+      const v = (2.2 * countP).toFixed(1);
+      document.getElementById('numSpan').textContent = v + 'B';
+      document.getElementById('plusSpan').style.opacity = countP > 0.88 ? 1 : 0.35;
+      document.getElementById('barFill').style.width = (barP * 90) + '%';
+    };
+  </script>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div class="stage">
+    <div class="hero-card" id="heroCard">
+      <div>
+        <div class="metric-val"><span id="numSpan">0.0B</span><span class="metric-plus" id="plusSpan">+</span></div>
+        <div class="metric-label">Visually Impaired Globally</div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-track"><div class="bar-fill" id="barFill"></div></div>
+        <div class="bar-caption">Over 1B preventable or unaddressed</div>
+        <div class="bar-sub">WHO World Report on Vision</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

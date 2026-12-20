@@ -1,0 +1,38 @@
+1
+00:00:00,040 --> 00:00:01,950
+Hello world, this is Team Evision,
+
+2
+00:00:01,950 --> 00:00:04,380
+and we have built a Smart Cap
+for the visually impaired.
+
+3
+00:00:04,420 --> 00:00:06,500
+More than 2.2 billion people across the globe
+
+4
+00:00:06,500 --> 00:00:08,100
+are visually impaired,
+
+5
+00:00:08,100 --> 00:00:09,850
+which means they have difficulty
+
+6
+00:00:09,850 --> 00:00:11,930
+in seeing objects or reading books.
+
+7
+00:00:11,970 --> 00:00:14,080
+To cater this problem,
+under the problem statement
+
+8
+00:00:14,080 --> 00:00:15,350
+Accessible Everything,
+
+9
+00:00:15,350 --> 00:00:18,700
+we have built a Smart Cap
+for the visually impaired.

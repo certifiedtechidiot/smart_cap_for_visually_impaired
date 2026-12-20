@@ -1,0 +1,100 @@
+{
+  "project": "Envision_Opening_Pitch_1080p60",
+  "resolution": [1920, 1080],
+  "fps": 60,
+  "sample_rate": 48000,
+  "max_duration_sec": 35.0,
+  "sources": {
+    "opening_raw": "assets/sources/opening_raw.mp4",
+    "music": "assets/sources/bg_music.mp3",
+    "sfx_whoosh": "assets/sources/sfx_whoosh.wav",
+    "sfx_odometer": "assets/sources/sfx_odometer.wav",
+    "sfx_pop": "assets/sources/sfx_pop.wav",
+    "sfx_chime": "assets/sources/sfx_chime.wav"
+  },
+  "pip": {
+    "diameter_px": 290,
+    "border_px": 5,
+    "border_color": "0x11151C",
+    "margin_right_px": 46,
+    "margin_bottom_px": 40,
+    "head_crop_1080p": {
+      "w": 560,
+      "h": 560,
+      "x": 680,
+      "y": 115
+    }
+  },
+  "audio": {
+    "cut_fade_ms": 28,
+    "speech_target_lufs": -14.0,
+    "speech_true_peak": -1.2,
+    "music_gain_db": -26.5,
+    "sfx_gain_db": -23.0,
+    "outro_fade_out_sec": 0.45
+  },
+  "subtitles": {
+    "enabled": true,
+    "file": "subtitles.json",
+    "font_name": "Segoe UI",
+    "font_size": 52
+  },
+  "segments": [
+    {
+      "id": "01_hook_team",
+      "label": "Team Evision Hook",
+      "source": "opening_raw",
+      "in": 8.95,
+      "out": 13.35,
+      "mode": "fullscreen",
+      "zoom": 1.04,
+      "sfx": null
+    },
+    {
+      "id": "02_problem_2_2b",
+      "label": "WHO 2.2B+ Metric",
+      "source": "opening_raw",
+      "in": 13.75,
+      "out": 17.45,
+      "mode": "pip_lr",
+      "zoom": 1.0,
+      "bg_clip": "assets/generated/01_problem_2_2b.mp4",
+      "bg_in": 0.0,
+      "sfx": "sfx_odometer"
+    },
+    {
+      "id": "03_struggle_punch",
+      "label": "Daily Struggle Punch-In",
+      "source": "opening_raw",
+      "in": 17.45,
+      "out": 21.30,
+      "mode": "fullscreen",
+      "zoom": 1.09,
+      "sfx": "sfx_whoosh"
+    },
+    {
+      "id": "04_tc3_statement",
+      "label": "Accessible Everything",
+      "source": "opening_raw",
+      "in": 21.75,
+      "out": 25.15,
+      "mode": "pip_lr",
+      "zoom": 1.0,
+      "bg_clip": "assets/generated/02_tc3_statement.mp4",
+      "bg_in": 0.0,
+      "sfx": "sfx_pop"
+    },
+    {
+      "id": "05_smartcap_reveal",
+      "label": "SmartCap Hardware Showcase",
+      "source": "opening_raw",
+      "in": 25.15,
+      "out": 28.55,
+      "mode": "pip_lr",
+      "zoom": 1.0,
+      "bg_clip": "assets/generated/03_smartcap_reveal.mp4",
+      "bg_in": 0.0,
+      "sfx": "sfx_chime"
+    }
+  ]
+}

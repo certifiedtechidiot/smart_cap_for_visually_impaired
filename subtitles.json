@@ -1,0 +1,56 @@
+[
+  {
+    "start": 0.04,
+    "end": 1.95,
+    "text": "Hello world, this is Team Evision,",
+    "layout": "center"
+  },
+  {
+    "start": 1.95,
+    "end": 4.38,
+    "text": "and we have built a Smart Cap\nfor the visually impaired.",
+    "layout": "center"
+  },
+  {
+    "start": 4.42,
+    "end": 6.50,
+    "text": "More than 2.2 billion people across the globe",
+    "layout": "pip"
+  },
+  {
+    "start": 6.50,
+    "end": 8.10,
+    "text": "are visually impaired,",
+    "layout": "pip"
+  },
+  {
+    "start": 8.10,
+    "end": 9.85,
+    "text": "which means they have difficulty",
+    "layout": "center"
+  },
+  {
+    "start": 9.85,
+    "end": 11.93,
+    "text": "in seeing objects or reading books.",
+    "layout": "center"
+  },
+  {
+    "start": 11.97,
+    "end": 14.08,
+    "text": "To cater this problem,\nunder the problem statement",
+    "layout": "pip"
+  },
+  {
+    "start": 14.08,
+    "end": 15.35,
+    "text": "Accessible Everything,",
+    "layout": "pip"
+  },
+  {
+    "start": 15.35,
+    "end": 18.70,
+    "text": "we have built a Smart Cap\nfor the visually impaired.",
+    "layout": "pip"
+  }
+]
