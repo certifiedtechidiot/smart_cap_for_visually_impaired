@@ -9,7 +9,7 @@ Everything here is modular, frame-locked (`60 fps`, `48 kHz` = `800 samples/fram
    - Use `"extra_sfx": [{"sfx": "...", "offset_sec": ...}]` on any segment for timed snap/unsnap/shutter SFX cues, or `"gain_db"` to balance mic vs speaker volume across sources.
 2. **Edit subtitles (`subtitles.json`):**
    - Change any caption text, `"start"` / `"end"` seconds, or `"layout"` (`"center"` vs `"pip"`).
-   - Also exports `output/subtitles.srt` + `Envision_Full_Pitch_1080p60.srt`.
+   - Also exports `output/subtitles.srt` + `Envision_Full_Pitch_Subtitles.srt`.
 3. **Edit motion graphics cards (`scenes/*.html`):**
    ```powershell
    & "C:\Program Files\Python310\python.EXE" D:\envision_pitch_video\scripts\build_motion_assets.py

@@ -79,8 +79,8 @@
     .photo-frame {
       position: relative;
       width: 100%;
-      max-width: 780px;
-      aspect-ratio: 4 / 3;
+      max-width: 820px;
+      aspect-ratio: 16 / 9;
       background: #FFFFFF;
       border-radius: 26px;
       padding: 14px;
@@ -135,7 +135,7 @@
       frame.style.opacity = pCard;
       frame.style.transform = `translateY(${(1 - pCard) * 26}px)`;
 
-      const z = 1.0 + 0.08 * easeOutCubic(prog(t, 0.0, 4.4));
+      const z = 1.0 + 0.04 * easeOutCubic(prog(t, 0.0, 4.4));
       document.getElementById('capPhoto').style.transform = `scale(${z})`;
     };
   </script>
@@ -160,7 +160,7 @@
     </div>
     <div class="photo-frame" id="photoFrame">
       <div class="photo-viewport">
-        <img class="photo-img" id="capPhoto" src="../assets/images/cap_side.jpg" alt="SmartCap single button wiring" />
+        <img class="photo-img" id="capPhoto" src="../assets/images/cap_detached.jpg" alt="SmartCap single button UI hardware view" />
       </div>
     </div>
   </div>

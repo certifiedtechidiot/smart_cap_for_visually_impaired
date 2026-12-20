@@ -456,8 +456,12 @@ def main():
     if os.path.isdir(dl_dir):
         dl_copy = os.path.join(dl_dir, f"{cfg['project']}.mp4")
         shutil.copy2(final_mp4, dl_copy)
+        old_srt = os.path.join(dl_dir, f"{cfg['project']}.srt")
+        if os.path.exists(old_srt):
+            os.remove(old_srt)
         if srt_path:
-            shutil.copy2(srt_path, os.path.join(dl_dir, f"{cfg['project']}.srt"))
+            # Keep distinct filename from MP4 so players like VLC don't auto-overlay external SRT over burned captions
+            shutil.copy2(srt_path, os.path.join(dl_dir, "Envision_Full_Pitch_Subtitles.srt"))
 
     with open(os.path.join(BASE_DIR, "timeline_resolved.json"), "w", encoding="utf-8") as f:
         json.dump({"total_frames": total_frames, "total_dur": total_dur, "segments": q_segs, "config": cfg}, f, indent=2)
