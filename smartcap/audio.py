@@ -263,6 +263,12 @@ class AudioManager:
 
         return False
 
+    def _effective_tts_provider(self) -> str:
+        provider = self.settings.tts_provider
+        if provider == "auto":
+            return "groq" if self.settings.groq_api_key else "gtts"
+        return provider
+
     def precache_static_prompts(self, prompts: Optional[Iterable[str]] = None) -> int:
         """Pre-generate TTS cache files for common UI prompts while online."""
         if not self.connectivity.is_online_ready():
@@ -272,19 +278,20 @@ class AudioManager:
         self.settings.ensure_dirs()
         phrase_list = list(prompts or STATIC_UI_PROMPTS)
         cached_count = 0
+        provider = self._effective_tts_provider()
 
         for phrase in phrase_list:
             phrase = str(phrase).strip()
             if not phrase:
                 continue
 
-            if self.settings.tts_provider == "groq":
+            if provider == "groq":
                 wav_path = self.groq_tts_cache_path(phrase)
                 if wav_path.exists() or self.generate_groq_tts(phrase, wav_path):
                     cached_count += 1
                     continue
 
-            if self.settings.tts_provider in ("groq", "gtts"):
+            if provider in ("groq", "gtts"):
                 mp3_path = self.gtts_cache_path(phrase)
                 if mp3_path.exists() or self.generate_gtts(phrase, mp3_path):
                     cached_count += 1
@@ -304,6 +311,7 @@ class AudioManager:
 
         played = False
         online = self.connectivity.is_online_ready()
+        provider = self._effective_tts_provider()
 
         with self.speech_lock:
             self.settings.ensure_dirs()
@@ -312,22 +320,22 @@ class AudioManager:
 
             if (not online) and self.settings.offline_tts_policy == "consistent_local":
                 played = self.speak_espeak(text)
-            elif self.settings.tts_provider == "espeak":
+            elif provider == "espeak":
                 played = self.speak_espeak(text)
             else:
                 # 1) Cached provider audio first.
-                if self.settings.tts_provider == "groq" and groq_path.exists():
+                if provider == "groq" and groq_path.exists():
                     log("TTS CACHE HIT: Groq WAV.")
                     played = self.play_audio_file(groq_path)
-                elif self.settings.tts_provider == "gtts" and gtts_path.exists():
+                elif provider == "gtts" and gtts_path.exists():
                     log("TTS CACHE HIT: gTTS MP3.")
                     played = self.play_audio_file(gtts_path)
 
                 # 2) Try selected online provider if online.
-                if not played and online and self.settings.tts_provider == "groq":
+                if not played and online and provider == "groq":
                     if self.generate_groq_tts(text, groq_path) and groq_path.exists():
                         played = self.play_audio_file(groq_path)
-                elif not played and online and self.settings.tts_provider == "gtts":
+                elif not played and online and provider == "gtts":
                     if self.generate_gtts(text, gtts_path) and gtts_path.exists():
                         played = self.play_audio_file(gtts_path)
 

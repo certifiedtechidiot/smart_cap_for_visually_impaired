@@ -33,6 +33,8 @@ def classify_status_code(status_code: int) -> str:
     """Categorize non-2xx HTTP status codes cleanly."""
     if status_code in (401, 403):
         return "auth"
+    if status_code == 402:
+        return "billing"
     if status_code == 429:
         return "rate_limit"
     if 400 <= status_code < 500:

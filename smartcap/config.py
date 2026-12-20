@@ -65,19 +65,23 @@ class Settings:
     debounce_ms: int = 180
 
     # API keys
+    aicredits_api_key: str = ""
     openrouter_api_key: str = ""
     groq_api_key: str = ""
     gemini_api_key: str = ""
 
     # Online models
-    vision_provider: str = "gemini"
+    vision_provider: str = "auto"  # auto | aicredits | gemini | openrouter
+    aicredits_base_url: str = "https://api.aicredits.in/v1"
+    aicredits_model: str = "google/gemini-flash-lite-latest"
+    aicredits_backup_model: str = "openai/gpt-4o-mini"
     gemini_model: str = "gemini-2.5-flash-lite"
     openrouter_model: str = "qwen/qwen3-vl-30b-a3b-thinking"
     openrouter_backup_model: str = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
     stt_model: str = "whisper-large-v3-turbo"
 
     # TTS & audio
-    tts_provider: str = "groq"  # groq | gtts | espeak
+    tts_provider: str = "auto"  # auto | groq | gtts | espeak
     offline_tts_policy: str = "consistent_local"  # consistent_local | cache_first
     groq_tts_model: str = "canopylabs/orpheus-v1-english"
     groq_tts_voice: str = "tara"
@@ -180,10 +184,17 @@ def load_settings(project_dir: Path | None = None, load_env_files: bool = True) 
         long_hold_seconds=env_float("LONG_HOLD_SECONDS", 2.0),
         vq_record_hold_seconds=env_float("VQ_RECORD_HOLD_SECONDS", 0.8),
         debounce_ms=env_int("DEBOUNCE_MS", 180),
+        aicredits_api_key=os.getenv("AICREDITS_API_KEY", "").strip(),
         openrouter_api_key=os.getenv("OPENROUTER_API_KEY", "").strip(),
         groq_api_key=os.getenv("GROQ_API_KEY", "").strip(),
         gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
-        vision_provider=os.getenv("VISION_PROVIDER", "gemini").strip().lower() or "gemini",
+        vision_provider=os.getenv("VISION_PROVIDER", "auto").strip().lower() or "auto",
+        aicredits_base_url=os.getenv("AICREDITS_BASE_URL", "https://api.aicredits.in/v1").strip().rstrip("/")
+        or "https://api.aicredits.in/v1",
+        aicredits_model=os.getenv("AICREDITS_MODEL", "google/gemini-flash-lite-latest").strip()
+        or "google/gemini-flash-lite-latest",
+        aicredits_backup_model=os.getenv("AICREDITS_BACKUP_MODEL", "openai/gpt-4o-mini").strip()
+        or "openai/gpt-4o-mini",
         gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash-lite").strip(),
         openrouter_model=os.getenv("OPENROUTER_MODEL", "qwen/qwen3-vl-30b-a3b-thinking").strip(),
         openrouter_backup_model=os.getenv(
@@ -191,7 +202,7 @@ def load_settings(project_dir: Path | None = None, load_env_files: bool = True) 
             "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
         ).strip(),
         stt_model=os.getenv("STT_MODEL", "whisper-large-v3-turbo").strip(),
-        tts_provider=os.getenv("TTS_PROVIDER", "groq").strip().lower() or "groq",
+        tts_provider=os.getenv("TTS_PROVIDER", "auto").strip().lower() or "auto",
         offline_tts_policy=os.getenv("OFFLINE_TTS_POLICY", "consistent_local").strip().lower()
         or "consistent_local",
         groq_tts_model=os.getenv("GROQ_TTS_MODEL", "canopylabs/orpheus-v1-english").strip(),

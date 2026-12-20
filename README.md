@@ -8,7 +8,7 @@ SmartCap is a wearable Raspberry Pi assistive vision system for visually impaire
 
 - **Resilient Mid-Request Offline Fallback**: If internet drops mid-request during `Scene Describer` or `Object Detector`, SmartCap preserves the captured photo, downscales to `448px`, and falls back seamlessly to the local VLM instead of cancelling the capture.
 - **Live Connectivity Monitor + Test Flag**: Background HTTP probe (`generate_204`) with fail/restore hysteresis plus `/tmp/evision_force_offline` toggle for instant offline testing.
-- **Multi-Provider Online Vision & Clean HTTP Handling**: Automatic `Gemini <-> OpenRouter` failover with strict `2xx` status validation, safe error classification (`auth`, `rate_limit`, `client`, `server`), and zero leaked API keys.
+- **Multi-Provider Online Vision & Clean HTTP Handling**: Supports **AICredits** (`https://api.aicredits.in/v1` with `google/gemini-flash-lite-latest` primary and `openai/gpt-4o-mini` backup), plus direct `Gemini <-> OpenRouter` failover with strict `2xx` status validation, safe error classification (`auth`, `billing`, `rate_limit`, `client`, `server`), and zero leaked API keys.
 - **Warm Local VLM + Cold CLI Fallback**: Manages a warm `llama-server` (`SmolVLM-256M-Instruct-GGUF:Q8_0`) while offline for fast repeat captures, with safe `llama-mtmd-cli` fallback (`shell=False` argument lists—no `shell=True` or `os.system`).
 - **Local-First Text Reader**: Runs `pytesseract` -> `tesseract` CLI locally first on the full-resolution frame before optionally falling back to online vision.
 - **Consistent Offline TTS & Bluetooth Speaker Support**: Supports `OFFLINE_TTS_POLICY=consistent_local` so offline speech always uses a single consistent `espeak-ng`/`espeak` voice (or `cache_first`), plus `pw-play`/`paplay`/`mpg123`/`aplay`/`ffplay` playback for Raspberry Pi Bluetooth & PipeWire/PulseAudio speakers, and `--precache-prompts` to pre-cache static UI prompts online.
@@ -76,7 +76,7 @@ chmod +x setup_pi.sh
 ./setup_pi.sh
 ```
 
-Then edit `.env` to add your API keys (`GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`) and start SmartCap:
+Then edit `.env` to add your API key (`AICREDITS_API_KEY` — or optional `GEMINI_API_KEY` / `OPENROUTER_API_KEY` / `GROQ_API_KEY`) and start SmartCap:
 
 ```bash
 .venv/bin/python main.py --check

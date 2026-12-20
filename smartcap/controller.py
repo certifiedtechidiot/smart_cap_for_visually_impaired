@@ -855,15 +855,28 @@ class SmartCapController:
 
     def print_startup_info(self) -> None:
         offline_modes = [m for m in MODES if self.is_mode_available_offline(m)]
+        primary_vision = self.online_vision.resolved_primary_provider()
+        effective_tts = self.audio._effective_tts_provider()
         print(f"\n{self.settings.device_name.upper()} - HYBRID ONLINE/OFFLINE BUILD")
         print("-" * 62)
         print(f"Project dir: {self.settings.project_dir}")
         print(f"Button BCM pin: {self.settings.button_pin} (mode={self.settings.gpio_mode})")
-        print(f"TTS provider: {self.settings.tts_provider} (offline policy={self.settings.offline_tts_policy})")
+        print(
+            f"TTS provider: {self.settings.tts_provider} -> {effective_tts} "
+            f"(offline policy={self.settings.offline_tts_policy})"
+        )
         print(f"Online modes: {', '.join(MODES)}")
         print(f"Offline modes: {', '.join(offline_modes)}")
-        print(f"Vision provider: {self.settings.vision_provider} (Gemini={self.settings.gemini_model})")
-        print(f"OpenRouter model: {self.settings.openrouter_model}")
+        print(f"Vision provider: {self.settings.vision_provider} -> {primary_vision}")
+        if primary_vision == "aicredits" or self.settings.aicredits_api_key:
+            print(
+                f"AICredits models: {self.settings.aicredits_model} "
+                f"(backup={self.settings.aicredits_backup_model})"
+            )
+        if self.settings.gemini_api_key or primary_vision == "gemini":
+            print(f"Gemini model: {self.settings.gemini_model}")
+        if self.settings.openrouter_api_key or primary_vision == "openrouter":
+            print(f"OpenRouter model: {self.settings.openrouter_model}")
         print(f"Offline STT backend: {self.stt.active_offline_backend() or 'none'}")
         print(f"Offline Live Scenario: {'enabled' if self.settings.offline_live_enabled else 'disabled'}")
         print(f"Fake offline flag: {self.settings.fake_offline_flag}")
@@ -873,14 +886,23 @@ class SmartCapController:
         )
         print(f"Offline VLM server endpoint: {self.offline_vlm.server_base_url()}\n", flush=True)
 
-        if not self.settings.openrouter_api_key:
-            log("WARNING: OPENROUTER_API_KEY missing. OpenRouter calls will fail.")
-        if not self.settings.groq_api_key:
-            log("WARNING: GROQ_API_KEY missing. Groq TTS/STT will fail.")
-        if self.settings.vision_provider == "gemini" and not self.settings.gemini_api_key:
-            log("WARNING: GEMINI_API_KEY missing. Gemini calls will fail.")
+        has_any_vision_key = bool(
+            self.settings.aicredits_api_key
+            or self.settings.gemini_api_key
+            or self.settings.openrouter_api_key
+        )
+        if not has_any_vision_key:
+            log(
+                "WARNING: No online vision API key configured "
+                "(AICREDITS_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY). Online vision will fail."
+            )
+        if self.settings.tts_provider == "groq" and not self.settings.groq_api_key:
+            log("WARNING: GROQ_API_KEY missing; falling back to gTTS/espeak-ng.")
         if not self.audio.is_microphone_available():
-            log("WARNING: No microphone input detected or MICROPHONE_ENABLED=false. Visual Questions voice input disabled.")
+            log(
+                "WARNING: No microphone input detected or MICROPHONE_ENABLED=false. "
+                "Visual Questions voice input disabled."
+            )
 
     def start_background_services(self, start_gpio: bool = True, interactive_gpio: bool = True) -> bool:
         """Start audio, worker, connectivity monitor, and button input threads."""

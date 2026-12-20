@@ -44,6 +44,11 @@ class TestHttpErrorHandling(unittest.TestCase):
         self.assertFalse(res_429.ok)
         self.assertEqual(res_429.error_kind, "rate_limit")
 
+        r_402 = _fake_response(402, json_body={"error": {"message": "Insufficient balance"}})
+        res_402 = check_json_response(r_402)
+        self.assertFalse(res_402.ok)
+        self.assertEqual(res_402.error_kind, "billing")
+
         r_302 = _fake_response(302, text_body="Redirect")
         res_302 = check_json_response(r_302)
         self.assertFalse(res_302.ok)
@@ -129,6 +134,49 @@ class TestHttpErrorHandling(unittest.TestCase):
             result = stt.transcribe(wav_file)
             self.assertEqual(result, "what color is the door")
             self.assertTrue(connectivity.is_online_ready())
+
+    def test_aicredits_primary_and_backup_fallback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            img = tmp_path / "img.jpg"
+            img.write_bytes(b"fakejpeg")
+
+            settings = Settings(
+                project_dir=tmp_path,
+                aicredits_api_key="test-aicredits-key",
+                vision_provider="auto",
+                aicredits_model="google/gemini-flash-lite-latest",
+                aicredits_backup_model="openai/gpt-4o-mini",
+            )
+            session = MagicMock(spec=requests.Session)
+            stop_event = threading.Event()
+            connectivity = ConnectivityManager(settings, session, stop_event)
+            client = OnlineVisionClient(settings, session, connectivity)
+
+            self.assertEqual(client.resolved_primary_provider(), "aicredits")
+
+            primary_500 = _fake_response(500, json_body={"error": {"message": "Upstream busy"}})
+            backup_200 = _fake_response(
+                200,
+                json_body={"choices": [{"message": {"content": "Wooden door straight ahead."}}]},
+            )
+            session.post.side_effect = [primary_500, backup_200]
+
+            answer = client.ask_for_mode(img, "Scene Describer")
+            self.assertEqual(answer, "Wooden door straight ahead.")
+            self.assertEqual(session.post.call_count, 2)
+            self.assertEqual(
+                session.post.call_args_list[0][0][0],
+                "https://api.aicredits.in/v1/chat/completions",
+            )
+            self.assertEqual(
+                session.post.call_args_list[0][1]["json"]["model"],
+                "google/gemini-flash-lite-latest",
+            )
+            self.assertEqual(
+                session.post.call_args_list[1][1]["json"]["model"],
+                "openai/gpt-4o-mini",
+            )
 
 
 if __name__ == "__main__":
