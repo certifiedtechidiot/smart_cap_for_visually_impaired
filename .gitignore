@@ -1,0 +1,35 @@
+# Secrets and environment config
+.env
+.env.*
+!.env.example
+*.env.backup
+
+# Python bytecode and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Runtime artifacts, caches, models, and temporary clones
+evision_output/
+tts_cache/
+models/
+backups/
+_tmp_sources/
+llama.cpp/
+*.gguf
+*.mp3
+*.wav
+*.jpg
+*.jpeg
+*.png
+!assets/*.png
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

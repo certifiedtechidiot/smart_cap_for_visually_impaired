@@ -1,0 +1,24 @@
+# Core runtime dependencies
+opencv-python>=4.8.0
+requests>=2.31.0
+numpy>=1.24.0
+python-dotenv>=1.0.0
+
+# Online/local TTS & OCR wrappers (with CLI fallbacks if unavailable)
+gTTS>=2.5.0
+pytesseract>=0.3.10
+
+# Microphone capture for Visual Questions
+sounddevice>=0.4.6
+scipy>=1.11.0
+
+# Raspberry Pi GPIO (ignored automatically on non-Pi systems;
+# setup_pi.sh handles RPi.GPIO / rpi-lgpio per Pi model)
+RPi.GPIO>=0.7.1; platform_machine == "armv7l" or platform_machine == "aarch64"
+
+# Optional offline STT fallbacks (install one if offline Visual Questions is desired)
+# faster-whisper>=1.0.0
+# vosk>=0.3.45
+
+# Development / test runner
+pytest>=8.0.0
