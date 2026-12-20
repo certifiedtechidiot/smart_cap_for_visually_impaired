@@ -1,4 +1,4 @@
-"""Tests for SmartCap button state machine, mock GPIO, hazard warnings, and offline Live/VQ."""
+"""Tests for SmartCap online controller, mock GPIO, hazard warnings, and error reporting."""
 
 from __future__ import annotations
 
@@ -6,6 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import MagicMock
+
+import requests
 
 from smartcap.config import Settings
 from smartcap.controller import SmartCapController
@@ -43,28 +45,7 @@ class TestControllerAndGPIO(unittest.TestCase):
             )
             self.assertIsInstance(driver, MockKeyboardButtonDriver)
 
-    def test_button_tap_cycles_offline_modes_and_skips_online_only_when_disabled(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            settings = Settings(
-                project_dir=Path(tmp),
-                gpio_mode="mock",
-                offline_live_enabled=False,
-                offline_vq_enabled=False,
-            )
-            controller = SmartCapController(settings)
-            controller.connectivity.internet_online.clear()
-            spoken = []
-            controller.audio.speak = lambda text, pause_after=0.1: spoken.append(text)
-
-            controller.cycle_mode()
-            self.assertEqual(controller.current_mode_name(), "Object Detector")
-            controller.cycle_mode()
-            self.assertEqual(controller.current_mode_name(), "Text Reader")
-            controller.cycle_mode()
-            # Wraps back to Scene Describer because Live and VQ are hidden offline.
-            self.assertEqual(controller.current_mode_name(), "Scene Describer")
-
-    def test_offline_live_scenario_speaks_hazard_warning(self) -> None:
+    def test_online_capture_speaks_answer_and_returns_to_ready(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             settings = Settings(
                 project_dir=Path(tmp),
@@ -72,18 +53,90 @@ class TestControllerAndGPIO(unittest.TestCase):
                 tts_cache_dir=Path(tmp) / "cache",
                 camera_backend="mock",
                 gpio_mode="mock",
-                offline_live_enabled=True,
-                offline_vlm_cmd="/usr/bin/llama-mtmd-cli --image {image} -p {prompt}",
+                aicredits_api_key="test-key",
             )
             controller = SmartCapController(settings)
-            controller.connectivity.internet_online.clear()
+            controller.set_state("READY")
+
+            spoken = []
+            controller.audio.speak = lambda text, pause_after=0.1: spoken.append(text)
+            controller.online_vision.ask_for_mode = MagicMock(return_value="A wooden desk ahead.")
+
+            token = controller.get_user_token()
+            controller._handle_capture_task("Scene Describer", token)
+
+            self.assertIn("A wooden desk ahead.", spoken)
+            self.assertEqual(controller.device_state, "READY")
+
+    def test_network_drop_speaks_no_internet_without_offline_fallback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            session = MagicMock(spec=requests.Session)
+            session.post.side_effect = requests.Timeout("timeout")
+            session.get.side_effect = requests.ConnectionError("unreachable")
+
+            settings = Settings(
+                project_dir=Path(tmp),
+                output_dir=Path(tmp) / "output",
+                tts_cache_dir=Path(tmp) / "cache",
+                camera_backend="mock",
+                gpio_mode="mock",
+                aicredits_api_key="test-key",
+            )
+            controller = SmartCapController(settings, http_session=session)
+            controller.set_state("READY")
+
+            spoken = []
+            controller.audio.speak = lambda text, pause_after=0.1: spoken.append(text)
+
+            token = controller.get_user_token()
+            controller._handle_capture_task("Scene Describer", token)
+
+            self.assertIn("No internet connection. Try again.", spoken)
+            self.assertEqual(controller.device_state, "READY")
+
+    def test_explicit_user_exit_mid_request_cancels_stale_result(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            settings = Settings(
+                project_dir=Path(tmp),
+                output_dir=Path(tmp) / "output",
+                tts_cache_dir=Path(tmp) / "cache",
+                camera_backend="mock",
+                gpio_mode="mock",
+            )
+            controller = SmartCapController(settings)
+            controller.set_state("READY")
+
+            spoken = []
+            controller.audio.speak = lambda text, pause_after=0.1: spoken.append(text)
+
+            def slow_vision(_img_path, _mode):
+                controller.exit_to_mode_select()
+                return "Late vision response."
+
+            controller.online_vision.ask_for_mode = slow_vision
+            token = controller.get_user_token()
+            controller._handle_capture_task("Scene Describer", token)
+
+            self.assertEqual(controller.device_state, "MODE_SELECT")
+            self.assertNotIn("Late vision response.", spoken)
+
+    def test_live_scenario_speaks_hazard_warning(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            settings = Settings(
+                project_dir=Path(tmp),
+                output_dir=Path(tmp) / "output",
+                tts_cache_dir=Path(tmp) / "cache",
+                camera_backend="mock",
+                gpio_mode="mock",
+            )
+            controller = SmartCapController(settings)
             controller.current_mode_index = 3  # Live Scenario Teller
             controller.live_flag = True
             controller.set_state("LIVE")
 
             spoken = []
             controller.audio.speak = lambda text, pause_after=0.1: spoken.append(text)
-            controller.offline_vlm.ask_for_mode = MagicMock(
+            controller.online_vision.ask_for_mode = MagicMock(
                 return_value="Busy road with a car approaching."
             )
 
@@ -92,43 +145,6 @@ class TestControllerAndGPIO(unittest.TestCase):
 
             self.assertIn("Warning. Busy road with a car approaching. Be careful.", spoken)
             self.assertEqual(controller.device_state, "LIVE")
-
-    def test_offline_visual_questions_flow_when_offline_stt_available(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp_path = Path(tmp)
-            settings = Settings(
-                project_dir=tmp_path,
-                output_dir=tmp_path / "output",
-                tts_cache_dir=tmp_path / "cache",
-                camera_backend="mock",
-                gpio_mode="mock",
-                offline_vq_enabled=True,
-            )
-            controller = SmartCapController(settings)
-            controller.connectivity.internet_online.clear()
-
-            img = tmp_path / "frame.jpg"
-            img.write_bytes(b"img")
-            wav = tmp_path / "q.wav"
-            wav.write_bytes(b"wav")
-
-            controller.stt.is_offline_stt_available = MagicMock(return_value=True)
-            controller.stt.transcribe = MagicMock(return_value="what is on the table")
-            controller.offline_vlm.ask_visual_question = MagicMock(return_value="A red cup.")
-
-            self.assertTrue(controller.is_mode_selectable("Visual Questions"))
-
-            spoken = []
-            controller.audio.speak = lambda text, pause_after=0.1: spoken.append(text)
-            controller.current_image_path = img
-            controller.current_audio_path = wav
-            controller.set_state("VQ_WAIT_QUESTION")
-
-            token = controller.get_user_token()
-            controller._handle_vq_answer_task(token)
-
-            self.assertIn("A red cup.", spoken)
-            self.assertEqual(controller.device_state, "VQ_READY")
 
     def test_no_microphone_hides_or_blocks_visual_questions_cleanly(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

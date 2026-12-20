@@ -203,7 +203,6 @@ class MockKeyboardButtonDriver(ButtonDriver):
         stop_event: threading.Event,
         on_press: Callable[[], None],
         on_release: Callable[[], None],
-        on_toggle_offline: Optional[Callable[[], None]] = None,
         on_quit: Optional[Callable[[], None]] = None,
         interactive: bool = True,
     ) -> None:
@@ -211,7 +210,6 @@ class MockKeyboardButtonDriver(ButtonDriver):
         self.stop_event = stop_event
         self.on_press = on_press
         self.on_release = on_release
-        self.on_toggle_offline = on_toggle_offline
         self.on_quit = on_quit
         self.interactive = interactive
 
@@ -235,7 +233,7 @@ class MockKeyboardButtonDriver(ButtonDriver):
     def _keyboard_loop(self) -> None:
         log(
             "Mock/Keyboard GPIO active: "
-            "[t/Enter]=tap, [h]=hold, [p]=press, [r]=release, [o]=toggle offline, [q]=quit"
+            "[t/Enter]=tap, [h]=hold, [p]=press, [r]=release, [q]=quit"
         )
         while not self.stop_event.is_set():
             try:
@@ -255,9 +253,6 @@ class MockKeyboardButtonDriver(ButtonDriver):
                 self.press()
             elif cmd in ("r", "release"):
                 self.release()
-            elif cmd in ("o", "offline"):
-                if self.on_toggle_offline is not None:
-                    self.on_toggle_offline()
             elif cmd in ("q", "quit", "exit"):
                 if self.on_quit is not None:
                     self.on_quit()
@@ -276,7 +271,6 @@ def create_button_driver(
     stop_event: threading.Event,
     on_press: Callable[[], None],
     on_release: Callable[[], None],
-    on_toggle_offline: Optional[Callable[[], None]] = None,
     on_quit: Optional[Callable[[], None]] = None,
     interactive: bool = True,
 ) -> ButtonDriver:
@@ -287,7 +281,6 @@ def create_button_driver(
             stop_event=stop_event,
             on_press=on_press,
             on_release=on_release,
-            on_toggle_offline=on_toggle_offline,
             on_quit=on_quit,
             interactive=interactive,
         )

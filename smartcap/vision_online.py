@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional
 import requests
 
 from smartcap.config import Settings
-from smartcap.connectivity import ConnectivityManager
+from smartcap.connectivity import ConnectivityChecker
 from smartcap.http_utils import check_json_response
 from smartcap.logger import log
 from smartcap.prompts import build_short_vision_prompt, get_online_prompt
@@ -47,17 +47,18 @@ def _extract_gemini_text(payload: Dict[str, Any]) -> Optional[str]:
 
 
 class OnlineVisionClient:
-    """Calls AICredits, Gemini, and OpenRouter vision endpoints with automatic cross-provider fallback."""
+    """Calls AICredits, Gemini, and OpenRouter vision endpoints with cross-provider fallback."""
 
     def __init__(
         self,
         settings: Settings,
         http_session: requests.Session,
-        connectivity: ConnectivityManager,
+        connectivity: ConnectivityChecker,
     ) -> None:
         self.settings = settings
         self.http = http_session
         self.connectivity = connectivity
+        self.last_network_failed = False
 
     def _ask_openai_compatible_image(
         self,
@@ -73,10 +74,6 @@ class OnlineVisionClient:
     ) -> Optional[str]:
         if not api_key:
             log(f"{env_key_name} missing.")
-            return None
-
-        if not self.connectivity.is_online_ready():
-            log(f"{provider_label} skipped: offline.")
             return None
 
         encoded = _encode_image_b64(image_path)
@@ -116,13 +113,16 @@ class OnlineVisionClient:
             )
         except requests.Timeout as error:
             log(f"API TIMEOUT: {provider_label} vision: {error}")
-            self.connectivity.handle_online_failure(f"{failure_prefix}_timeout")
+            self.last_network_failed = not self.connectivity.check_after_failure(f"{failure_prefix}_timeout")
             return None
         except requests.RequestException as error:
             log(f"{provider_label} request failed: {error}")
-            self.connectivity.handle_online_failure(f"{failure_prefix}_request_failed")
+            self.last_network_failed = not self.connectivity.check_after_failure(
+                f"{failure_prefix}_request_failed"
+            )
             return None
 
+        self.last_network_failed = False
         result = check_json_response(response)
         if not result.ok:
             log(
@@ -189,10 +189,6 @@ class OnlineVisionClient:
             log("GEMINI_API_KEY missing.")
             return None
 
-        if not self.connectivity.is_online_ready():
-            log("Gemini skipped: offline.")
-            return None
-
         encoded = _encode_image_b64(image_path)
         url = (
             f"https://generativelanguage.googleapis.com/v1beta/models/"
@@ -237,13 +233,14 @@ class OnlineVisionClient:
             log(f"Gemini vision finished in {time.time() - start:.2f}s (status={response.status_code})")
         except requests.Timeout as error:
             log(f"API TIMEOUT: Gemini vision: {error}")
-            self.connectivity.handle_online_failure("gemini_timeout")
+            self.last_network_failed = not self.connectivity.check_after_failure("gemini_timeout")
             return None
         except requests.RequestException as error:
             log(f"Gemini request failed: {error}")
-            self.connectivity.handle_online_failure("gemini_request_failed")
+            self.last_network_failed = not self.connectivity.check_after_failure("gemini_request_failed")
             return None
 
+        self.last_network_failed = False
         result = check_json_response(response)
         if not result.ok:
             log(
@@ -297,10 +294,8 @@ class OnlineVisionClient:
         openrouter_tokens: int,
         aicredits_tokens: int,
     ) -> Optional[str]:
+        self.last_network_failed = False
         for provider in self._provider_order():
-            if not self.connectivity.is_online_ready():
-                return None
-
             if provider == "aicredits":
                 answer = self.ask_aicredits_image(
                     image_path,
@@ -310,11 +305,11 @@ class OnlineVisionClient:
                 )
                 if answer:
                     return answer
-                if not self.connectivity.is_online_ready():
+                if self.last_network_failed:
                     return None
                 backup = self.settings.aicredits_backup_model
                 if backup and backup != self.settings.aicredits_model:
-                    log(f"AICredits primary failed while online. Trying backup model {backup}.")
+                    log(f"AICredits primary failed. Trying backup model {backup}.")
                     answer = self.ask_aicredits_image(
                         image_path,
                         prompt,
@@ -323,14 +318,14 @@ class OnlineVisionClient:
                     )
                     if answer:
                         return answer
-                    if not self.connectivity.is_online_ready():
+                    if self.last_network_failed:
                         return None
 
             elif provider == "gemini":
                 answer = self.ask_gemini_image(image_path, prompt, max_tokens=gemini_tokens)
                 if answer:
                     return answer
-                if not self.connectivity.is_online_ready():
+                if self.last_network_failed:
                     return None
 
             elif provider == "openrouter":
@@ -339,7 +334,7 @@ class OnlineVisionClient:
                 )
                 if answer:
                     return answer
-                if not self.connectivity.is_online_ready():
+                if self.last_network_failed:
                     return None
 
         return None

@@ -14,7 +14,7 @@ from smartcap.gpio_finder import run_pin_finder_cli
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="SmartCap - Hybrid online/offline wearable assistive vision system"
+        description="SmartCap - Online wearable assistive vision system"
     )
     parser.add_argument(
         "--mock-gpio",
@@ -25,11 +25,6 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--mock-camera",
         action="store_true",
         help="Use synthetic/mock camera frames instead of hardware video capture.",
-    )
-    parser.add_argument(
-        "--offline",
-        action="store_true",
-        help="Start with simulated offline mode enabled.",
     )
     parser.add_argument(
         "--precache-prompts",
@@ -68,8 +63,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         settings.camera_backend = "mock"
 
     controller = SmartCapController(settings=settings)
-    if args.offline:
-        controller.connectivity.set_simulated_offline(True)
 
     if args.check:
         controller.print_startup_info()
@@ -78,7 +71,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.precache_prompts:
         controller.print_startup_info()
         if not controller.connectivity.probe_once():
-            print("Cannot pre-cache prompts while offline.", file=sys.stderr)
+            print("Cannot pre-cache prompts without internet connection.", file=sys.stderr)
             return 1
         count = controller.audio.precache_static_prompts()
         print(f"Pre-cached {count} static prompts into {settings.tts_cache_dir}.")

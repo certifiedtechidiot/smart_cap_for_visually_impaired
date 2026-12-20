@@ -115,12 +115,13 @@ class TestGPIOFinderAndMultipin(unittest.TestCase):
             self.assertIn("BUTTON_ACTIVE_LOW=false", content)
             self.assertIn("AICREDITS_MODEL=google/gemini-flash-lite-latest", content)
 
-    def test_multipin_rpi_driver_polling_fallback_triggers_on_pin_26(self) -> None:
+    def test_multipin_rpi_driver_polling_fallback_triggers_on_pin_26_and_active_low_pin_27(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             settings = Settings(
                 project_dir=Path(tmp),
                 button_pin=17,
                 button_pins=(26, 27, 17),
+                button_active_low=False,
                 debounce_ms=20,
             )
             stop_event = threading.Event()
@@ -145,6 +146,36 @@ class TestGPIOFinderAndMultipin(unittest.TestCase):
                 driver.cleanup()
 
             self.assertEqual(events, ["press", "release"])
+
+            # Verify active-LOW (PUD_UP) on BCM 27
+            settings_low = Settings(
+                project_dir=Path(tmp),
+                button_pin=27,
+                button_pins=(27,),
+                button_active_low=True,
+                debounce_ms=20,
+            )
+            stop_low = threading.Event()
+            fake_low = FakeGPIO(active_low_pins={27}, fail_edge_detect=True)
+            events_low = []
+            driver_low = RPiButtonDriver(
+                settings=settings_low,
+                stop_event=stop_low,
+                on_press=lambda: events_low.append("press"),
+                on_release=lambda: events_low.append("release"),
+                gpio_module=fake_low,
+            )
+            self.assertTrue(driver_low.start())
+            try:
+                fake_low.pressed_pins.add(27)
+                time.sleep(0.15)
+                fake_low.pressed_pins.discard(27)
+                time.sleep(0.15)
+            finally:
+                stop_low.set()
+                driver_low.cleanup()
+
+            self.assertEqual(events_low, ["press", "release"])
 
     def test_wait_for_wake_button_activates_immediately_on_press_without_skipping_mode(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

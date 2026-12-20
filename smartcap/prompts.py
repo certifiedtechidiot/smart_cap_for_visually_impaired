@@ -1,4 +1,4 @@
-"""Prompts, mode constants, and Live Scenario hazard detection helpers."""
+"""Online mode prompts and Live Scenario hazard detection helpers."""
 
 from __future__ import annotations
 
@@ -12,8 +12,6 @@ MODES: Tuple[str, ...] = (
     "Live Scenario Teller",
     "Visual Questions",
 )
-
-CORE_OFFLINE_MODES = frozenset({"Scene Describer", "Object Detector", "Text Reader"})
 
 
 def get_online_prompt(mode: str) -> str:
@@ -41,29 +39,6 @@ def get_online_prompt(mode: str) -> str:
         )
 
     return "Describe the image briefly."
-
-
-def get_offline_prompt(mode: str) -> str:
-    """Return concise prompts tailored for the local SmolVLM-256M model."""
-    if mode == "Scene Describer":
-        return (
-            "For a blind user, give ONE short sentence, maximum 15 words. "
-            "Mention only clearly visible objects and rough layout. No intro. Do not guess."
-        )
-
-    if mode == "Object Detector":
-        return (
-            "Return only main visible objects with rough position left, center, or right. "
-            "Maximum 12 words. No intro. Do not guess."
-        )
-
-    if mode == "Live Scenario Teller":
-        return (
-            "For a blind user walking, give ONE short sentence, maximum 18 words. "
-            "Mention obstacles, people, roads, cars, bikes, or doorways ahead. No intro."
-        )
-
-    return get_online_prompt(mode)
 
 
 def build_short_vision_prompt(question: str) -> str:

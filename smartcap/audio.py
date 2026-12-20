@@ -1,4 +1,4 @@
-"""TTS, safe audio playback, static prompt pre-caching, and microphone recording."""
+"""Online TTS, safe audio playback, static prompt caching, and microphone recording."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import numpy as np
 import requests
 
 from smartcap.config import Settings
-from smartcap.connectivity import ConnectivityManager
+from smartcap.connectivity import ConnectivityChecker
 from smartcap.http_utils import check_binary_response
 from smartcap.logger import log, timestamp
 from smartcap.prompts import MODES
@@ -38,16 +38,13 @@ except Exception:
 
 STATIC_UI_PROMPTS: Tuple[str, ...] = (
     "SmartCap activated.",
-    "E vision stick activated.",
     "Tap to change mode. Hold to enter selected mode.",
     "Capturing image.",
     "Camera error.",
     "Tap again to capture. Hold to exit.",
     "Exited mode.",
-    "Entering offline fallback until internet returns.",
-    "Internet restored. Online mode ready.",
-    "No internet. Returning to main mode.",
-    "This mode needs internet. Choose another mode.",
+    "No internet connection. Try again.",
+    "Online service did not respond. Try again.",
     "Image captured. Press and hold the button to ask your question. Release when done.",
     "Tap to capture image. Hold to exit this mode.",
     "Live scenario started.",
@@ -56,11 +53,9 @@ STATIC_UI_PROMPTS: Tuple[str, ...] = (
     "Microphone error.",
     "Question recording failed.",
     "I could not understand the question.",
-    "Online service did not respond. Try again.",
     *(f"Current mode is {mode}" for mode in MODES),
     *(f"{mode}" for mode in MODES),
     *(f"{mode} started. Tap to capture. Hold to exit." for mode in MODES[:3]),
-    *(f"{mode} offline fallback started. Tap to capture. Hold to exit." for mode in MODES[:3]),
 )
 
 
@@ -84,13 +79,13 @@ def safe_hash(text: str) -> str:
 
 
 class AudioManager:
-    """Thread-safe TTS queue, cached/offline voice output, playback, and mic capture."""
+    """Thread-safe online TTS queue, playback (PipeWire/PulseAudio/ALSA), and mic capture."""
 
     def __init__(
         self,
         settings: Settings,
         http_session: requests.Session,
-        connectivity: ConnectivityManager,
+        connectivity: ConnectivityChecker,
         stop_event: threading.Event,
     ) -> None:
         self.settings = settings
@@ -154,7 +149,7 @@ class AudioManager:
             except Exception as error:
                 log(f"Playback command failed {command[0]}: {error}")
 
-        log("All audio playback methods failed for cached/generated file.")
+        log("All audio playback methods failed.")
         return False
 
     def play_click_sound_once(self) -> None:
@@ -166,10 +161,6 @@ class AudioManager:
         """Generate WAV audio via Groq TTS API with strict 2xx HTTP validation."""
         if not self.settings.groq_api_key:
             log("GROQ_API_KEY missing. Groq TTS unavailable.")
-            return False
-
-        if not self.connectivity.is_online_ready():
-            log("Groq TTS skipped: offline.")
             return False
 
         url = "https://api.groq.com/openai/v1/audio/speech"
@@ -195,11 +186,11 @@ class AudioManager:
             log(f"Groq TTS finished in {time.time() - start:.2f}s (status={response.status_code})")
         except requests.Timeout as error:
             log(f"API TIMEOUT: Groq TTS: {error}")
-            self.connectivity.handle_online_failure("groq_tts_timeout")
+            self.connectivity.check_after_failure("groq_tts_timeout")
             return False
-        except Exception as error:
+        except requests.RequestException as error:
             log(f"Groq TTS request failed: {error}")
-            self.connectivity.handle_online_failure("groq_tts_request_failed")
+            self.connectivity.check_after_failure("groq_tts_request_failed")
             return False
 
         result = check_binary_response(
@@ -221,13 +212,9 @@ class AudioManager:
             return False
 
     def generate_gtts(self, text: str, mp3_path: Path) -> bool:
-        """Generate MP3 audio via gTTS when online."""
+        """Generate MP3 audio via gTTS."""
         if gTTS is None:
             log("gTTS package unavailable.")
-            return False
-
-        if not self.connectivity.is_online_ready():
-            log("gTTS skipped: offline.")
             return False
 
         try:
@@ -239,12 +226,11 @@ class AudioManager:
             return False
 
     def speak_espeak(self, text: str) -> bool:
-        """Speak text locally using espeak-ng or espeak (consistent offline voice)."""
+        """Emergency local voice fallback if online TTS fails."""
         commands = [
             ["espeak-ng", "-s", str(self.settings.espeak_speed), "-v", self.settings.espeak_voice, text],
             ["espeak", "-s", str(self.settings.espeak_speed), "-v", self.settings.espeak_voice, text],
         ]
-
         for command in commands:
             try:
                 result = subprocess.run(
@@ -254,16 +240,14 @@ class AudioManager:
                     check=False,
                 )
                 if result.returncode == 0:
-                    log(f"LOCAL TTS USED: {command[0]}")
                     return True
             except FileNotFoundError:
                 continue
             except Exception as error:
-                log(f"Local TTS failed {command[0]}: {error}")
-
+                log(f"espeak failed {command[0]}: {error}")
         return False
 
-    def _effective_tts_provider(self) -> str:
+    def effective_tts_provider(self) -> str:
         provider = self.settings.tts_provider
         if provider == "auto":
             return "groq" if self.settings.groq_api_key else "gtts"
@@ -271,14 +255,10 @@ class AudioManager:
 
     def precache_static_prompts(self, prompts: Optional[Iterable[str]] = None) -> int:
         """Pre-generate TTS cache files for common UI prompts while online."""
-        if not self.connectivity.is_online_ready():
-            log("Prompt pre-cache skipped: offline.")
-            return 0
-
         self.settings.ensure_dirs()
         phrase_list = list(prompts or STATIC_UI_PROMPTS)
         cached_count = 0
-        provider = self._effective_tts_provider()
+        provider = self.effective_tts_provider()
 
         for phrase in phrase_list:
             phrase = str(phrase).strip()
@@ -300,7 +280,7 @@ class AudioManager:
         return cached_count
 
     def speak_blocking(self, text: str, pause_after: float = 0.1) -> None:
-        """Speak text using configured online/cached/consistent-offline TTS chain."""
+        """Speak text using cached/online TTS, falling back to espeak-ng if online TTS fails."""
         text = str(text or "").strip()
         if not text:
             return
@@ -310,44 +290,34 @@ class AudioManager:
         print("=" * 70 + "\n", flush=True)
 
         played = False
-        online = self.connectivity.is_online_ready()
-        provider = self._effective_tts_provider()
+        provider = self.effective_tts_provider()
 
         with self.speech_lock:
             self.settings.ensure_dirs()
             groq_path = self.groq_tts_cache_path(text)
             gtts_path = self.gtts_cache_path(text)
 
-            if (not online) and self.settings.offline_tts_policy == "consistent_local":
-                played = self.speak_espeak(text)
-            elif provider == "espeak":
+            if provider == "espeak":
                 played = self.speak_espeak(text)
             else:
-                # 1) Cached provider audio first.
                 if provider == "groq" and groq_path.exists():
-                    log("TTS CACHE HIT: Groq WAV.")
                     played = self.play_audio_file(groq_path)
                 elif provider == "gtts" and gtts_path.exists():
-                    log("TTS CACHE HIT: gTTS MP3.")
                     played = self.play_audio_file(gtts_path)
 
-                # 2) Try selected online provider if online.
-                if not played and online and provider == "groq":
+                if not played and provider == "groq":
                     if self.generate_groq_tts(text, groq_path) and groq_path.exists():
                         played = self.play_audio_file(groq_path)
-                elif not played and online and provider == "gtts":
+                elif not played and provider == "gtts":
                     if self.generate_gtts(text, gtts_path) and gtts_path.exists():
                         played = self.play_audio_file(gtts_path)
 
-                # 3) Secondary gTTS cache or online generation fallback.
                 if not played:
                     if gtts_path.exists():
-                        log("TTS CACHE HIT: fallback gTTS MP3.")
                         played = self.play_audio_file(gtts_path)
-                    elif online and self.generate_gtts(text, gtts_path) and gtts_path.exists():
+                    elif self.generate_gtts(text, gtts_path) and gtts_path.exists():
                         played = self.play_audio_file(gtts_path)
 
-                # 4) Offline local voice fallback.
                 if not played:
                     played = self.speak_espeak(text)
 
