@@ -87,11 +87,13 @@ class AudioManager:
         http_session: requests.Session,
         connectivity: ConnectivityChecker,
         stop_event: threading.Event,
+        web_audio: Optional[object] = None,
     ) -> None:
         self.settings = settings
         self.http = http_session
         self.connectivity = connectivity
         self.stop_event = stop_event
+        self.web_audio = web_audio
 
         self.speech_queue: Queue = Queue()
         self.speech_lock = threading.Lock()
@@ -296,27 +298,36 @@ class AudioManager:
             self.settings.ensure_dirs()
             groq_path = self.groq_tts_cache_path(text)
             gtts_path = self.gtts_cache_path(text)
+            selected_audio_path: Optional[Path] = None
 
             if provider == "espeak":
+                if self.web_audio is not None:
+                    self.web_audio.publish_speech(text, None)
                 played = self.speak_espeak(text)
             else:
                 if provider == "groq" and groq_path.exists():
-                    played = self.play_audio_file(groq_path)
+                    selected_audio_path = groq_path
                 elif provider == "gtts" and gtts_path.exists():
-                    played = self.play_audio_file(gtts_path)
+                    selected_audio_path = gtts_path
 
-                if not played and provider == "groq":
+                if selected_audio_path is None and provider == "groq":
                     if self.generate_groq_tts(text, groq_path) and groq_path.exists():
-                        played = self.play_audio_file(groq_path)
-                elif not played and provider == "gtts":
+                        selected_audio_path = groq_path
+                elif selected_audio_path is None and provider == "gtts":
                     if self.generate_gtts(text, gtts_path) and gtts_path.exists():
-                        played = self.play_audio_file(gtts_path)
+                        selected_audio_path = gtts_path
 
-                if not played:
+                if selected_audio_path is None:
                     if gtts_path.exists():
-                        played = self.play_audio_file(gtts_path)
+                        selected_audio_path = gtts_path
                     elif self.generate_gtts(text, gtts_path) and gtts_path.exists():
-                        played = self.play_audio_file(gtts_path)
+                        selected_audio_path = gtts_path
+
+                if self.web_audio is not None:
+                    self.web_audio.publish_speech(text, selected_audio_path)
+
+                if selected_audio_path is not None:
+                    played = self.play_audio_file(selected_audio_path)
 
                 if not played:
                     played = self.speak_espeak(text)

@@ -9,7 +9,7 @@ SmartCap is a wearable Raspberry Pi assistive vision system for visually impaire
 - **Multi-Provider Online Vision & Clean HTTP Handling**: Supports **AICredits** (`https://api.aicredits.in/v1` with `google/gemini-flash-lite-latest` primary and `openai/gpt-4o-mini` backup), plus optional direct `Gemini <-> OpenRouter` failover with strict `2xx` status validation and clean error classification (`auth`, `billing`, `rate_limit`, `client`, `server`).
 - **One-Button Wake & Control (`BCM 27`)**: With `WAIT_FOR_WAKE_BUTTON=true`, SmartCap boots silently into `STANDBY` and activates immediately when the button on `BCM 27` (Physical Pin `13`, `active-LOW`) is pressed.
 - **GPIO Pin Finder (`--find-button`)**: Built-in hardware scanner detects both `active-HIGH` (`PUD_DOWN`) and `active-LOW` (`PUD_UP`) buttons and saves the detected pin directly to `.env`.
-- **Bluetooth Speaker & PipeWire/PulseAudio Playback**: Plays `gTTS` / `Groq` speech via `mpg123`, `ffplay`, `pw-play`, `paplay`, and `aplay` using safe `subprocess.run(..., shell=False)` argument lists, with `espeak-ng` speech fallback if online TTS cannot be reached.
+- **Bluetooth, Wired & Wireless Phone/Laptop Speaker**: Plays `gTTS` / `Groq` speech via `mpg123`, `ffplay`, `pw-play`, `paplay`, and `aplay`, AND includes a built-in **Web Audio Relay** (`http://<pi-ip>:8080`) so your phone or laptop browser can act as SmartCap's live wireless speaker with zero extra hardware.
 - **Live Scenario Hazard Warnings**: Automatically flags hazards (`road`, `vehicle`, `traffic`, `car`, `bus`, `bike`) with `"Warning. ... Be careful."`.
 - **Desktop / CI Testing Mode**: Automatically switches to keyboard/mock GPIO (`MockKeyboardButtonDriver`) and synthetic camera (`--mock-camera`) when `RPi.GPIO` is unavailable.
 

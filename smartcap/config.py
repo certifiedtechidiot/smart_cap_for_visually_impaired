@@ -107,6 +107,9 @@ class Settings:
     precache_static_prompts: bool = False
     espeak_speed: int = 155
     espeak_voice: str = "en"
+    web_audio_enabled: bool = True
+    web_audio_host: str = "0.0.0.0"
+    web_audio_port: int = 8080
     sample_rate: int = 16000
     channels: int = 1
     microphone_enabled: str = "auto"  # auto | true | false
@@ -213,6 +216,9 @@ def load_settings(project_dir: Path | None = None, load_env_files: bool = True) 
         precache_static_prompts=env_bool("PRECACHE_STATIC_PROMPTS", False),
         espeak_speed=env_int("ESPEAK_SPEED", 155),
         espeak_voice=os.getenv("ESPEAK_VOICE", "en").strip() or "en",
+        web_audio_enabled=env_bool("WEB_AUDIO_ENABLED", True),
+        web_audio_host=os.getenv("WEB_AUDIO_HOST", "0.0.0.0").strip() or "0.0.0.0",
+        web_audio_port=env_int("WEB_AUDIO_PORT", 8080),
         sample_rate=env_int("SAMPLE_RATE", 16000),
         channels=env_int("CHANNELS", 1),
         microphone_enabled=os.getenv("MICROPHONE_ENABLED", "auto").strip().lower() or "auto",

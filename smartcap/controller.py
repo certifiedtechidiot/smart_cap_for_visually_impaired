@@ -19,6 +19,7 @@ from smartcap.logger import log
 from smartcap.prompts import MODES, format_live_scenario_speech
 from smartcap.stt import STTManager
 from smartcap.vision_online import OnlineVisionClient
+from smartcap.web_audio import WebAudioServer
 
 
 class SmartCapController:
@@ -50,11 +51,17 @@ class SmartCapController:
         self.task_queue: Queue = Queue()
 
         self.connectivity = ConnectivityChecker(settings=settings, http_session=self.http)
+        self.web_audio: Optional[WebAudioServer] = (
+            WebAudioServer(host=settings.web_audio_host, port=settings.web_audio_port)
+            if settings.web_audio_enabled
+            else None
+        )
         self.audio = AudioManager(
             settings=settings,
             http_session=self.http,
             connectivity=self.connectivity,
             stop_event=self.stop_event,
+            web_audio=self.web_audio,
         )
         self.camera = CameraManager(settings=settings)
         self.online_vision = OnlineVisionClient(
@@ -88,6 +95,9 @@ class SmartCapController:
     def set_state(self, new_state: str) -> None:
         with self.state_lock:
             self.device_state = new_state
+            mode_name = MODES[self.current_mode_index]
+        if self.web_audio is not None:
+            self.web_audio.set_status(new_state, mode_name)
         log(f"STATE -> {new_state}")
 
     def get_user_token(self) -> int:
@@ -139,6 +149,8 @@ class SmartCapController:
             self.drain_task_queue(reason)
             self.audio.drain_speech_queue(reason)
 
+        if self.web_audio is not None:
+            self.web_audio.set_status("MODE_SELECT", active_mode)
         log(f"MODE RESET: MODE_SELECT. reason={reason}. token={token}")
         if announce:
             self.audio.speak(announce)
@@ -205,6 +217,9 @@ class SmartCapController:
                 self.set_state("LIVE" if self.live_flag else "READY")
             return
 
+        if self.web_audio is not None:
+            self.web_audio.set_latest_image(image_path)
+
         if not self.is_user_token_current(token):
             return
 
@@ -253,6 +268,9 @@ class SmartCapController:
 
         if not self.is_user_token_current(token):
             return
+
+        if self.web_audio is not None:
+            self.web_audio.set_latest_image(image_path)
 
         with self.state_lock:
             self.current_image_path = image_path
@@ -425,12 +443,18 @@ class SmartCapController:
                 self.current_mode_index = (self.current_mode_index + 1) % len(MODES)
                 if self.current_mode_index in selectable:
                     selected = MODES[self.current_mode_index]
+                    state_now = self.device_state
                     log(f"Mode selected: {selected}")
+                    if self.web_audio is not None:
+                        self.web_audio.set_status(state_now, selected)
                     self.audio.speak(selected)
                     return
 
             self.current_mode_index = selectable[0]
             selected = MODES[self.current_mode_index]
+            state_now = self.device_state
+        if self.web_audio is not None:
+            self.web_audio.set_status(state_now, selected)
         log(f"Mode selected: {selected}")
         self.audio.speak(selected)
 
@@ -518,6 +542,8 @@ class SmartCapController:
             self.current_mode_index = selectable[0] if selectable else 0
             mode_name = MODES[self.current_mode_index]
 
+        if self.web_audio is not None:
+            self.web_audio.set_status("MODE_SELECT", mode_name)
         log("STATE -> MODE_SELECT (woken by button)")
         self.audio.speak(f"{self.settings.device_name} activated.")
         self.audio.speak(f"Current mode is {mode_name}")
@@ -601,6 +627,8 @@ class SmartCapController:
             f"wake_on_button={self.settings.wait_for_wake_button})"
         )
         print(f"TTS provider: {self.settings.tts_provider} -> {effective_tts}")
+        if self.settings.web_audio_enabled:
+            print(f"Web audio relay: http://{self.settings.web_audio_host}:{self.settings.web_audio_port}")
         print(f"Active modes: {', '.join(active_modes)}")
         print(f"Vision provider: {self.settings.vision_provider} -> {primary_vision}")
         if primary_vision == "aicredits" or self.settings.aicredits_api_key:
@@ -650,6 +678,10 @@ class SmartCapController:
         threading.Thread(target=self.audio.speech_worker, daemon=True).start()
         threading.Thread(target=self.task_worker, daemon=True).start()
 
+        if self.web_audio is not None:
+            self.web_audio.set_status(self.device_state, self.current_mode_name())
+            self.web_audio.start()
+
         if self.settings.precache_static_prompts and self.connectivity.probe_once(timeout=1.2):
             threading.Thread(target=self.audio.precache_static_prompts, daemon=True).start()
 
@@ -680,6 +712,8 @@ class SmartCapController:
     def shutdown(self) -> None:
         """Stop threads and release GPIO cleanly."""
         self.stop_event.set()
+        if self.web_audio is not None:
+            self.web_audio.stop()
         if self.button_driver is not None:
             self.button_driver.cleanup()
         log("Program closed.")
