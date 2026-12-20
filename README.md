@@ -54,7 +54,7 @@ SmartCap is a wearable Raspberry Pi assistive vision system for visually impaire
 | Camera | USB Webcam (`/dev/video0`, `CAMERA_BACKEND=auto` -> V4L2 on Linux) |
 | Speaker | Bluetooth Speaker (PipeWire/PulseAudio via `pw-play`/`paplay`/`mpg123`/`espeak-ng`) |
 | Microphone | Optional (`MICROPHONE_ENABLED=auto`, `HIDE_VQ_WITHOUT_MIC=true` when absent) |
-| Button / Touch Sensor | `BUTTON_PINS=26,27,17` (BCM), active-HIGH (`PUD_DOWN`); run `--find-button` to pinpoint yours |
+| Button / Touch Sensor | `BCM 27` (Physical Pin 13), active-LOW (`PUD_UP`), wakes stick on press (`WAIT_FOR_WAKE_BUTTON=true`) |
 
 ### One-Button Controls
 

@@ -43,6 +43,7 @@ class SmartCapController:
         self.press_start = 0.0
         self.hold_triggered = False
         self.button_is_down = False
+        self._waking_from_standby = False
 
         self.current_image_path: Optional[Path] = None
         self.current_audio_path: Optional[Path] = None
@@ -826,6 +827,9 @@ class SmartCapController:
 
         log(f"Button pressed in {start_state}")
         if start_state == "STANDBY":
+            with self.state_lock:
+                self._waking_from_standby = True
+            self.activate_from_standby()
             return
         if start_state in ("MODE_SELECT", "READY", "LIVE", "VQ_READY"):
             self._start_general_hold_checker(start_state)
@@ -837,15 +841,15 @@ class SmartCapController:
             if not self.button_is_down:
                 return
             self.button_is_down = False
+            if self._waking_from_standby:
+                self._waking_from_standby = False
+                log("Wake button released; SmartCap is active in MODE_SELECT.")
+                return
             release_state = self.device_state
             was_hold = self.hold_triggered
             mode_index = self.current_mode_index
 
         log(f"Button released in {release_state}. hold={was_hold}")
-
-        if release_state == "STANDBY":
-            self.activate_from_standby()
-            return
 
         if release_state == "VQ_RECORDING":
             audio_path = self._stop_question_recording()

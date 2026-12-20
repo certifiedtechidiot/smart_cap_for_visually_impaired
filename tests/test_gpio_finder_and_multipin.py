@@ -146,12 +146,14 @@ class TestGPIOFinderAndMultipin(unittest.TestCase):
 
             self.assertEqual(events, ["press", "release"])
 
-    def test_wait_for_wake_button_activates_from_standby(self) -> None:
+    def test_wait_for_wake_button_activates_immediately_on_press_without_skipping_mode(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             settings = Settings(
                 project_dir=Path(tmp),
                 wait_for_wake_button=True,
-                button_pins=(26, 27),
+                button_pin=27,
+                button_pins=(27,),
+                button_active_low=True,
             )
             controller = SmartCapController(settings)
             spoken = []
@@ -159,10 +161,18 @@ class TestGPIOFinderAndMultipin(unittest.TestCase):
 
             self.assertEqual(controller.device_state, "STANDBY")
             controller.handle_button_pressed()
-            controller.handle_button_released()
-
+            # Activates immediately on press without waiting for release
             self.assertEqual(controller.device_state, "MODE_SELECT")
             self.assertIn("SmartCap activated.", spoken)
+
+            # Matching release must NOT cycle past mode 0 (Scene Describer)
+            controller.handle_button_released()
+            self.assertEqual(controller.current_mode_name(), "Scene Describer")
+
+            # Subsequent normal tap DOES cycle mode
+            controller.handle_button_pressed()
+            controller.handle_button_released()
+            self.assertEqual(controller.current_mode_name(), "Object Detector")
 
 
 if __name__ == "__main__":
